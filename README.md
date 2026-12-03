@@ -17,6 +17,8 @@ Open the main menu with **X**: a **Y Debug** hint is shown in the bottom bar. Pr
 which has three entries: **Items**, **Cheats** and **Force Encounter**. **B** goes back one level at a time, to the
 X menu. The game's own Help & Settings (L in the X menu) is not changed.
 
+On every page, the highlighted row's description is shown under the list (for items, the game's own item description).
+
 <p>
   <img src="screenshots/01-x-menu-debug-hint.jpg" width="49%" alt="X menu with the Y Debug hint">
   <img src="screenshots/02-debug-menu.jpg" width="49%" alt="Debug menu">
