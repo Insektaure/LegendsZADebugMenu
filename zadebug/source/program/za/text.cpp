@@ -12,7 +12,7 @@ namespace za::text {
             bool pageOnly;
         };
 
-        constexpr int MaxEntries = 64;
+        constexpr int MaxEntries = 96;
         Entry s_Entries[MaxEntries] = {
             { game::Fnv1a64(LabelDebugHint), u"Debug", false },
         };

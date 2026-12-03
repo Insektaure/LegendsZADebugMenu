@@ -30,6 +30,11 @@ namespace za::debugpage {
         uint32_t s_OrderCount = 0;
 
         char16_t s_Title[24] = u"";
+        float* s_OpgSrt = nullptr;      // L_opg_00
+        float* s_TitleSrt = nullptr;    // L_opg_00/T_option_00
+        uintptr_t s_TitlePane = 0;
+        float s_OpgStart = 0;
+        int s_TitleWait = -1;           // ticks while hidden, -1 = shown
         char16_t s_Tab[3][32] = {};     // previous / current / next
 
         // Row panes are reused while scrolling: remember which row each one shows.
@@ -212,8 +217,6 @@ namespace za::debugpage {
             }
         }
 
-        // Title: T_explanation_00 (unused here) moved over the hidden title image. Found by its bflyt SRT values.
-        // The text is centred, so the x position grows with the length to keep the left edge in place.
         const char16_t* TitleText() {
             switch (s_Category) {
             case Items: return u"ITEMS";
@@ -222,26 +225,79 @@ namespace za::debugpage {
             }
         }
 
+        // SRT block {translate xyz, rotate xyz, scale xy, size wh} matched on its bflyt values from index `skip` on.
+        float* FindSrt(uintptr_t pane, const float (&layout)[10], int skip) {
+            if (!pane) return nullptr;
+            for (int o = 0; o + 40 <= 0xb0; o += 4)
+                if (std::memcmp(reinterpret_cast<const void*>(pane + o + skip * 4), layout + skip, (10 - skip) * 4) == 0)
+                    return reinterpret_cast<float*>(pane + o);
+            return nullptr;
+        }
+
+        // The guide row moves L_opg_00 to fit the text once it's visible: the title follows its x every tick and
+        // stays hidden while the page opens, otherwise it shows up on the right for a frame.
+        void PlaceTitle() {
+            constexpr float AlignX = 861, AlignY = -485;   // A_alignment_00
+            float x = -765.0f - AlignX - s_OpgSrt[0], y = 465.0f - AlignY;
+            s_TitleSrt[0] = x;
+            s_TitleSrt[1] = y;
+        }
+
+        void SetTitleVisible(bool visible) {
+            uint8_t& flags = *reinterpret_cast<uint8_t*>(s_TitlePane + 0x58);
+            flags = visible ? (flags | 1u) : (flags & ~1u);
+        }
+
+        // Description box: below our 6 rows and wide enough for one line of text.
+        void PlaceInfo() {
+            static const float Layout[10] = { 0, -224, 0, 0, 0, 0, 1, 1, 600, 92 };
+            float* srt = FindSrt(ui::FindPane(TextView(), "T_explanation_00", "T_explanation_00"), Layout, 0);
+            if (!srt) { ZA_LOG("[debug] info: T_explanation_00 not found"); return; }
+            srt[1] = -362.0f;
+            srt[8] = 1600.0f;
+            srt[9] = 140.0f;
+        }
+
+        // Title: the text of the Restore Defaults guide part (transparent background, left aligned), moved up to
+        // where the SETTINGS image was. T_explanation_00 keeps its place for the row descriptions.
         void SetupTitle() {
             void* tv = TextView();
             ui::SetPaneVisible(tv, "P_title_00", "P_title_00", false);
-            uintptr_t pane = ui::FindPane(tv, "T_explanation_00", "T_explanation_00");
-            if (!pane) { ZA_LOG("[debug] title: T_explanation_00 not found"); return; }
-            static const float Layout[10] = { 0, -224, 0, 0, 0, 0, 1, 1, 600, 92 };
-            int at = -1;
-            for (int o = 0; o + 40 <= 0xb0 && at < 0; o += 4)
-                if (std::memcmp(reinterpret_cast<const void*>(pane + o), Layout, sizeof(Layout)) == 0) at = o;
-            if (at < 0) { ZA_LOG("[debug] title: SRT block not found in pane %#lx", static_cast<unsigned long>(pane)); return; }
-            float* srt = reinterpret_cast<float*>(pane + at);
-            const char16_t* title = TitleText();
-            uint32_t len = 0;
-            while (title[len]) len++;
-            srt[0] = -775.0f + 15.0f * static_cast<float>(len);
-            srt[1] = 465.0f;
-            srt[6] = 1.5f;
-            srt[7] = 1.5f;
-            Copy(s_Title, title, 24);
-            auto hs = Hs("zadebug_info");
+            ui::SetPaneVisible(tv, "L_opg_00/P_option_ds_00", "P_option_ds_00", false);
+            static const float OpgLayout[10] = { 0, 0, 0, 0, 0, 0, 1, 1, 383, 104 };
+            static const float TextLayout[10] = { 0, 0, 0, 0, 0, 0, 1, 1, 270, 40 };
+            float* opg = FindSrt(ui::FindPane(tv, "L_opg_00", "L_opg_00"), OpgLayout, 1);   // x is set by the alignment pane
+            uintptr_t txtPane = ui::FindPane(tv, "L_opg_00/T_option_00", "T_option_00");
+            float* txt = FindSrt(txtPane, TextLayout, 0);
+            if (!opg || !txt) { ZA_LOG("[debug] title: guide panes not found (%p %p)", opg, txt); return; }
+            s_OpgSrt = opg;
+            s_TitleSrt = txt;
+            s_TitlePane = txtPane;
+            s_OpgStart = opg[0];
+            s_TitleWait = 0;
+            SetTitleVisible(false);
+            PlaceTitle();
+            txt[6] = txt[7] = 1.7f;
+            txt[8] = 500.0f;
+            Copy(s_Title, TitleText(), 24);
+            auto pane = Hs("L_opg_00/T_option_00"), file = Hs("option"), label = Hs("zadebug_title");
+            game::Call<void>(off::Text_SetPane, tv, &pane, &file, &label);
+        }
+
+        // Description under the list: the game's own text for items, ours otherwise.
+        void ShowInfo(void* tv, uint32_t row) {
+            uint16_t id; uint32_t max;
+            char label[32];
+            if (ItemRow(row, id, max)) {
+                std::snprintf(label, sizeof(label), "ITEMINFO_%03u", id);
+                auto pane = Hs("T_explanation_00"), file = Hs("iteminfo"), name = Hs(label);
+                game::Call<void>(off::Text_SetPane, tv, &pane, &file, &name);
+                return;
+            }
+            if (CheatRow(row)) std::snprintf(label, sizeof(label), "zadebug_desc_cheat_%u", row);
+            else if (MonRow(row) >= 0) std::snprintf(label, sizeof(label), "zadebug_desc_enc");
+            else std::snprintf(label, sizeof(label), "zadebug_empty");
+            auto hs = Hs(label);
             game::Call<void>(off::GS_SetInfoLabel, tv, &hs);
         }
 
@@ -268,6 +324,7 @@ namespace za::debugpage {
             SetTabTexts();
             CenterTab();
             Rebuild();
+            ShowInfo(TextView(), static_cast<uint32_t>(CurrentRow()));
             game::Call<void>(dir > 0 ? off::GS_TabAnimNext : off::GS_TabAnimPrev, LayoutView());
         }
 
@@ -319,6 +376,9 @@ namespace za::debugpage {
                 int sel = encounters::Selected();
                 s_Group = sel >= 0 ? encounters::GroupOf(static_cast<uint32_t>(sel)) : 0;
                 s_Title[0] = 0;
+                s_OpgSrt = s_TitleSrt = nullptr;
+                s_TitlePane = 0;
+                s_TitleWait = -1;
                 ResetSlots();
                 if (s_Category == Items) BuildOrder();
                 text::SetPageActive(true);
@@ -333,6 +393,8 @@ namespace za::debugpage {
             if (self == s_Page) {
                 ZA_LOG("[debug] Debug page closed");
                 s_Page = nullptr;
+                s_OpgSrt = s_TitleSrt = nullptr;
+                s_TitlePane = 0;
                 text::SetPageActive(false);
             }
             Orig(self);
@@ -344,9 +406,11 @@ namespace za::debugpage {
             uint64_t r = Orig(page);
             if (s_Page && page == s_Page) {
                 SetupTitle();
+                PlaceInfo();
                 SetTabTexts();
                 CenterTab();
                 Rebuild();
+                ShowInfo(TextView(), static_cast<uint32_t>(CurrentRow()));
             }
             return r;
         }
@@ -429,8 +493,7 @@ namespace za::debugpage {
     HOOK_DEFINE_TRAMPOLINE(InfoText) {
         static void Callback(void* tv, int tab, int row) {
             if (!(s_Page && tv == TextView())) { Orig(tv, tab, row); return; }
-            auto hs = Hs("zadebug_info");
-            game::Call<void>(off::GS_SetInfoLabel, tv, &hs);
+            ShowInfo(tv, static_cast<uint32_t>(row));
         }
     };
 
@@ -451,7 +514,7 @@ namespace za::debugpage {
     // no Restore Defaults on our page
     HOOK_DEFINE_TRAMPOLINE(SetupRestoreGuide) {
         static void Callback(void* control, void* functor, void* ctx) {
-            if (s_Page && control == ControlView()) { ui::SetPaneVisible(TextView(), "L_opg_00", "L_opg_00", false); return; }
+            if (s_Page && control == ControlView()) return;   // its text becomes our title
             Orig(control, functor, ctx);
         }
     };
@@ -459,12 +522,26 @@ namespace za::debugpage {
     void Expect(int category) { s_Expect = Ticks(); s_Category = category; }
     bool Active() { return s_Page != nullptr; }
     void OnPad(uint64_t) {}
-    void OnTick() {}
+    void OnTick() {
+        if (!(s_Page && s_OpgSrt && s_TitleSrt)) return;
+        PlaceTitle();
+        if (s_TitleWait >= 0 && (s_OpgSrt[0] != s_OpgStart || ++s_TitleWait > 60)) {
+            s_TitleWait = -1;
+            SetTitleVisible(true);
+        }
+    }
 
     void Install() {
         text::Register("zadebug_dash", u"—");
         text::Register("zadebug_soon", u"Coming soon");
-        text::Register("zadebug_info", s_Title);
+        text::Register("zadebug_title", s_Title);
+        text::Register("zadebug_empty", u"");
+        text::Register("zadebug_desc_enc", u"Wild Pokémon that spawn from now on will be this one. Load another area to see it.");
+        for (uint32_t i = 0; i < cheats::Count(); i++) {
+            char label[32];
+            std::snprintf(label, sizeof(label), "zadebug_desc_cheat_%u", i);
+            text::Register(label, cheats::Desc(i));
+        }
         for (uint32_t k = 0; k < PaneSlots; k++) {
             char label[24];
             std::snprintf(label, sizeof(label), "zadebug_mon_%u", k);

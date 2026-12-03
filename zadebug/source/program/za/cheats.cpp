@@ -11,6 +11,7 @@ namespace za::cheats {
 
         struct Cheat {
             const char16_t* name;
+            const char16_t* desc;
             const char* key;
             uint32_t offset;
             uint32_t orig;
@@ -22,21 +23,21 @@ namespace za::cheats {
 
         constexpr Cheat Cheats[] = {
             // strb w8 -> strb wzr: autosave request flag
-            { u"Disable Autosave", "disableAutosave", 0x92D0A8, 0x3903C268, Enc::Toggle, 0x3903C27F, 2, -1 },
-            { u"100% Catch Rate", "catchRate", 0x447448, 0x12001C08, Enc::Toggle, 0x52800028, 2, -1 },
+            { u"Disable Autosave", u"The game no longer saves on its own. Saving from the menu still works.", "disableAutosave", 0x92D0A8, 0x3903C268, Enc::Toggle, 0x3903C27F, 2, -1 },
+            { u"100% Catch Rate", u"Every Poké Ball you throw catches the Pokémon.", "catchRate", 0x447448, 0x12001C08, Enc::Toggle, 0x52800028, 2, -1 },
             // ldrb w8, [x19, #0x28] (roll count) -> mov w8, #2^k
-            { u"Shiny Rolls", "shinyRolls", 0x65712C, 0x3940A268, Enc::MovW8Pow2, 0, 11, 3 },
+            { u"Shiny Rolls", u"Multiplies the shiny rolls of every new Pokémon. Results stay legal.", "shinyRolls", 0x65712C, 0x3940A268, Enc::MovW8Pow2, 0, 11, 3 },
             // cmp w20, w8 -> cmp w20, w8, lsl #k
-            { u"Shiny Rolls (Shiny Charm)", "shinyRollsCharm", 0x657134, 0x6B08029F, Enc::CmpLsl, 0, 9, 2 },
+            { u"Shiny Rolls (Shiny Charm)", u"Multiplies the extra shiny rolls of the Shiny Charm. Only one shiny cheat can be on.", "shinyRollsCharm", 0x657134, 0x6B08029F, Enc::CmpLsl, 0, 9, 2 },
             // wild spawn alpha roll (0x656594): alpha if rand(0, 100) < chance. Lowering the 100 multiplies the chance.
-            { u"Alpha Chance", "alphaChance", 0x6565D0, 0x52A85908, Enc::RollMaxDiv, 0, 8, -1 },
-            { u"50,000 Challenger Tickets", "challengerTickets", 0xD0B414, 0x0B160108, Enc::Toggle, 0x52986A08, 2, -1 },
-            { u"Max Hyperspace Survey Points", "maxSurveyPoints", 0x536294, 0x0B190019, Enc::Toggle, 0x12800019, 2, -1 },
-            { u"Stop Time (Mega Dimension)", "stopTime", 0x2D8AB4, 0x1F408500, Enc::Toggle, 0x1E604020, 2, -1 },
+            { u"Alpha Chance", u"Multiplies the alpha chance of wild spawns. Max: every spawn that can be an alpha is one.", "alphaChance", 0x6565D0, 0x52A85908, Enc::RollMaxDiv, 0, 8, -1 },
+            { u"50,000 Challenger Tickets", u"Gaining Challenger Tickets sets them to 50,000.", "challengerTickets", 0xD0B414, 0x0B160108, Enc::Toggle, 0x52986A08, 2, -1 },
+            { u"Max Hyperspace Survey Points", u"Gaining Hyperspace survey points sets them to the maximum.", "maxSurveyPoints", 0x536294, 0x0B190019, Enc::Toggle, 0x12800019, 2, -1 },
+            { u"Stop Time (Mega Dimension)", u"The Mega Dimension timer stops counting down.", "stopTime", 0x2D8AB4, 0x1F408500, Enc::Toggle, 0x1E604020, 2, -1 },
             // perception (0xda79a0) skips the player when it has the NoRegisterPerception tag; make the skip unconditional
-            { u"Stealth (Wild Pok\u00e9mon)", "stealthWild", 0xDA7F2C, 0x3707EDF7, Enc::Toggle, 0x17FFFF6F, 2, -1 },
+            { u"Stealth (Wild Pok\u00e9mon)", u"Wild Pokémon never notice you or become aggressive.", "stealthWild", 0xDA7F2C, 0x3707EDF7, Enc::Toggle, 0x17FFFF6F, 2, -1 },
             // presence gauge (0x272781c) is clamped to 100 each frame; clamp to 0 instead
-            { u"Stealth (Z-A Royale)", "stealthRoyale", 0x27286D0, 0x52A85908, Enc::Toggle, 0x52800008, 2, -1 },
+            { u"Stealth (Z-A Royale)", u"Z-A Royale trainers never notice you.", "stealthRoyale", 0x27286D0, 0x52A85908, Enc::Toggle, 0x52800008, 2, -1 },
         };
         constexpr uint32_t N = sizeof(Cheats) / sizeof(Cheats[0]);
 
@@ -61,6 +62,7 @@ namespace za::cheats {
 
     uint32_t Count() { return N; }
     const char16_t* Name(uint32_t i) { return i < N ? Cheats[i].name : u""; }
+    const char16_t* Desc(uint32_t i) { return i < N ? Cheats[i].desc : u""; }
     const char* Key(uint32_t i) { return i < N ? Cheats[i].key : ""; }
     Kind KindOf(uint32_t i) { return i < N && Cheats[i].enc != Enc::Toggle ? Kind::Slider : Kind::Toggle; }
     uint32_t Options(uint32_t i) { return i < N ? Cheats[i].options : 0; }

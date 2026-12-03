@@ -9,6 +9,7 @@ namespace za::cheats {
 
     uint32_t Count();
     const char16_t* Name(uint32_t i);
+    const char16_t* Desc(uint32_t i);
     const char* Key(uint32_t i);
     Kind KindOf(uint32_t i);
     uint32_t Options(uint32_t i);
