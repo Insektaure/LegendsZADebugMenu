@@ -1,0 +1,31 @@
+# Build outputs
+zadebug/build/
+zadebug/deploy/
+zadebug/out/
+*.elf
+*.nso
+*.npdm
+
+# Game files, keys and local data: never commit
+*.nsp
+*.xci
+*.nca
+*.tik
+*.keys
+*.pa9
+work/
+ref/
+release/
+reports/
+.tools/
+
+# Diagnostics build only (contains game code bytes)
+zadebug/source/program/za/trace_targets.inc
+
+# Python
+__pycache__/
+venv/
+.venv/
+
+# IDE
+.idea/*

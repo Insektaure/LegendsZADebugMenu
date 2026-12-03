@@ -1,0 +1,108 @@
+#include "cheats.hpp"
+
+#include "game.hpp"
+#include "lib.hpp"
+#include "log.hpp"
+
+namespace za::cheats {
+
+    namespace {
+        enum class Enc { Toggle, MovW8Pow2, CmpLsl, RollMaxDiv };
+
+        struct Cheat {
+            const char16_t* name;
+            const char* key;
+            uint32_t offset;
+            uint32_t orig;
+            Enc enc;
+            uint32_t on;
+            uint32_t options;
+            int partner;
+        };
+
+        constexpr Cheat Cheats[] = {
+            // strb w8 -> strb wzr: autosave request flag
+            { u"Disable Autosave", "disableAutosave", 0x92D0A8, 0x3903C268, Enc::Toggle, 0x3903C27F, 2, -1 },
+            { u"100% Catch Rate", "catchRate", 0x447448, 0x12001C08, Enc::Toggle, 0x52800028, 2, -1 },
+            // ldrb w8, [x19, #0x28] (roll count) -> mov w8, #2^k
+            { u"Shiny Rolls", "shinyRolls", 0x65712C, 0x3940A268, Enc::MovW8Pow2, 0, 11, 3 },
+            // cmp w20, w8 -> cmp w20, w8, lsl #k
+            { u"Shiny Rolls (Shiny Charm)", "shinyRollsCharm", 0x657134, 0x6B08029F, Enc::CmpLsl, 0, 9, 2 },
+            // wild spawn alpha roll (0x656594): alpha if rand(0, 100) < chance. Lowering the 100 multiplies the chance.
+            { u"Alpha Chance", "alphaChance", 0x6565D0, 0x52A85908, Enc::RollMaxDiv, 0, 8, -1 },
+            { u"50,000 Challenger Tickets", "challengerTickets", 0xD0B414, 0x0B160108, Enc::Toggle, 0x52986A08, 2, -1 },
+            { u"Max Hyperspace Survey Points", "maxSurveyPoints", 0x536294, 0x0B190019, Enc::Toggle, 0x12800019, 2, -1 },
+            { u"Stop Time (Mega Dimension)", "stopTime", 0x2D8AB4, 0x1F408500, Enc::Toggle, 0x1E604020, 2, -1 },
+            // perception (0xda79a0) skips the player when it has the NoRegisterPerception tag; make the skip unconditional
+            { u"Stealth (Wild Pok\u00e9mon)", "stealthWild", 0xDA7F2C, 0x3707EDF7, Enc::Toggle, 0x17FFFF6F, 2, -1 },
+            // presence gauge (0x272781c) is clamped to 100 each frame; clamp to 0 instead
+            { u"Stealth (Z-A Royale)", "stealthRoyale", 0x27286D0, 0x52A85908, Enc::Toggle, 0x52800008, 2, -1 },
+        };
+        constexpr uint32_t N = sizeof(Cheats) / sizeof(Cheats[0]);
+
+        // last alpha step is x1024
+        constexpr uint32_t AlphaMax = 7;
+        uint32_t Exp(const Cheat& c, uint32_t v) { return c.enc == Enc::RollMaxDiv && v == AlphaMax ? 10 : v; }
+
+        uint32_t Encode(const Cheat& c, uint32_t v) {
+            if (v == 0) return c.orig;
+            switch (c.enc) {
+            case Enc::Toggle: return c.on;
+            case Enc::MovW8Pow2: return 0x52800008u | ((1u << v) << 5);
+            case Enc::CmpLsl: return c.orig | (v << 10);
+            // 100.0f = 0x42C80000, dividing by 2^v only lowers the exponent
+            case Enc::RollMaxDiv: return 0x52A00008u | ((0x42C8u - (Exp(c, v) << 7)) << 5);
+            }
+            return c.orig;
+        }
+
+        uint32_t Read(const Cheat& c) { return *reinterpret_cast<const uint32_t*>(game::Base() + c.offset); }
+    }
+
+    uint32_t Count() { return N; }
+    const char16_t* Name(uint32_t i) { return i < N ? Cheats[i].name : u""; }
+    const char* Key(uint32_t i) { return i < N ? Cheats[i].key : ""; }
+    Kind KindOf(uint32_t i) { return i < N && Cheats[i].enc != Enc::Toggle ? Kind::Slider : Kind::Toggle; }
+    uint32_t Options(uint32_t i) { return i < N ? Cheats[i].options : 0; }
+
+    int Value(uint32_t i) {
+        if (i >= N) return -1;
+        uint32_t cur = Read(Cheats[i]);
+        for (uint32_t v = 0; v < Cheats[i].options; v++)
+            if (Encode(Cheats[i], v) == cur) return static_cast<int>(v);
+        return -1;
+    }
+
+    uint32_t Display(uint32_t i, uint32_t value) {
+        if (i >= N || Cheats[i].enc == Enc::Toggle) return value;
+        return 1u << Exp(Cheats[i], value);
+    }
+
+    namespace {
+        bool Write(uint32_t i, uint32_t value) {
+            const Cheat& c = Cheats[i];
+            if (Value(i) < 0) {
+                ZA_LOG("[cheats] %u: unknown instruction %08x at %#x, not touching it", i, Read(c), c.offset);
+                return false;
+            }
+            {
+                exl::patch::CodePatcher p(c.offset);   // dtor flushes the caches
+                p.Write<uint32_t>(Encode(c, value));
+            }
+            ZA_LOG("[cheats] %u set to %u (%08x)", i, value, Encode(c, value));
+            return true;
+        }
+    }
+
+    bool Set(uint32_t i, uint32_t value, int* reset) {
+        if (reset) *reset = -1;
+        if (i >= N || value >= Cheats[i].options) return false;
+        const Cheat& c = Cheats[i];
+        if (Value(i) < 0) {
+            ZA_LOG("[cheats] %u: unknown instruction %08x at %#x, not touching it", i, Read(c), c.offset);
+            return false;
+        }
+        if (value > 0 && c.partner >= 0 && Value(c.partner) > 0 && Write(c.partner, 0) && reset) *reset = c.partner;
+        return Write(i, value);
+    }
+}
