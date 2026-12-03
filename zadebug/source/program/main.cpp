@@ -10,7 +10,7 @@
 #include "program/za/debugpage.hpp"
 #include "program/za/settings.hpp"
 
-#define ZADEBUG_VERSION "0.13.3"
+#define ZADEBUG_VERSION "1.0.0"
 
 extern "C" void exl_main(void* x0, void* x1) {
     ZA_LOG("LegendsZADebugMenu " ZADEBUG_VERSION " for Pokemon Legends Z-A 2.0.2 (build " ZA_BUILD_ID ")");
