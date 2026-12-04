@@ -7,6 +7,7 @@
 #include "items.hpp"
 #include "cheats.hpp"
 #include "encounters.hpp"
+#include "events.hpp"
 #include "settings.hpp"
 #include "log.hpp"
 #include "text.hpp"
@@ -26,6 +27,9 @@ namespace za::debugpage {
         int s_Category = Items;
         uint32_t s_Pocket = 0;
         uint32_t s_Group = 0;
+        uint32_t s_CheatTab = 0;        // 0 cheats, 1 events
+        constexpr const char16_t* CheatTabs[] = { u"Cheats", u"Events" };
+        constexpr uint32_t CheatTabCount = 2;
         uint16_t s_Order[512];          // row -> pocket index, owned items first
         uint32_t s_OrderCount = 0;
 
@@ -110,8 +114,9 @@ namespace za::debugpage {
                 Copy(s_Tab[1], encounters::GetGroup(s_Group).label, 32);
                 Copy(s_Tab[2], encounters::GetGroup((s_Group + 1) % n).label, 32);
             } else {
-                s_Tab[0][0] = s_Tab[2][0] = 0;
-                Copy(s_Tab[1], u"Cheats", 32);
+                Copy(s_Tab[0], CheatTabs[(s_CheatTab + CheatTabCount - 1) % CheatTabCount], 32);
+                Copy(s_Tab[1], CheatTabs[s_CheatTab], 32);
+                Copy(s_Tab[2], CheatTabs[(s_CheatTab + 1) % CheatTabCount], 32);
             }
             game::Call<void>(off::GS_SetTabTexts, TextView());
         }
@@ -132,7 +137,11 @@ namespace za::debugpage {
 
         struct RowInfo { uint32_t type, flag, value; };   // type 1 = two choices, 2 = slider
 
-        bool CheatRow(uint32_t row) { return s_Category == Cheats && row < cheats::Count(); }
+        bool CheatRow(uint32_t row) { return s_Category == Cheats && s_CheatTab == 0 && row < cheats::Count(); }
+
+        int EventRow(uint32_t row) {
+            return s_Category == Cheats && s_CheatTab == 1 && row < events::Count() ? static_cast<int>(row) : -1;
+        }
 
         int MonRow(uint32_t row) {
             if (s_Category != Pokemon) return -1;
@@ -143,6 +152,8 @@ namespace za::debugpage {
         RowInfo Info(uint32_t row) {
             int mon = MonRow(row);
             if (mon >= 0) return { 1, 0, encounters::Selected() == mon ? 1u : 0u };
+            int ev = EventRow(row);
+            if (ev >= 0) return { 1, 0, events::Value(static_cast<uint32_t>(ev)) > 0 ? 1u : 0u };
             if (CheatRow(row)) {
                 int v = cheats::Value(row);
                 uint32_t u = v < 0 ? 0 : static_cast<uint32_t>(v);
@@ -173,12 +184,12 @@ namespace za::debugpage {
                 SetChoices2(tv, row, "msg_ui_option_common_02", "msg_ui_option_common_01");
                 return;
             }
-            if (CheatRow(r)) {
+            if (CheatRow(r) || EventRow(r) >= 0) {
                 char label[32];
-                std::snprintf(label, sizeof(label), "zadebug_cheat_%u", r);
+                std::snprintf(label, sizeof(label), CheatRow(r) ? "zadebug_cheat_%u" : "zadebug_event_%u", r);
                 auto l = Hs(label);
                 game::Call<void>(off::GS_SetRowLabel, tv, row, &l);
-                if (cheats::KindOf(r) == cheats::Kind::Toggle)
+                if (!CheatRow(r) || cheats::KindOf(r) == cheats::Kind::Toggle)
                     SetChoices2(tv, row, "msg_ui_option_common_02", "msg_ui_option_common_01");
                 else {
                     int v = cheats::Value(r);
@@ -295,6 +306,7 @@ namespace za::debugpage {
                 return;
             }
             if (CheatRow(row)) std::snprintf(label, sizeof(label), "zadebug_desc_cheat_%u", row);
+            else if (EventRow(row) >= 0) std::snprintf(label, sizeof(label), "zadebug_desc_event_%u", row);
             else if (MonRow(row) >= 0) std::snprintf(label, sizeof(label), "zadebug_desc_enc");
             else std::snprintf(label, sizeof(label), "zadebug_empty");
             auto hs = Hs(label);
@@ -318,7 +330,8 @@ namespace za::debugpage {
                 s_Group = (s_Group + n + dir) % n;
                 ZA_LOG("[debug] encounter group %u", s_Group);
             } else {
-                return;
+                s_CheatTab = (s_CheatTab + CheatTabCount + dir) % CheatTabCount;
+                ZA_LOG("[debug] cheats tab %u", s_CheatTab);
             }
             for (auto& sl : s_Slots) sl.row = -1;
             SetTabTexts();
@@ -373,6 +386,7 @@ namespace za::debugpage {
                 s_Expect = 0;
                 s_Page = self;
                 s_Pocket = 0;
+                s_CheatTab = 0;
                 int sel = encounters::Selected();
                 s_Group = sel >= 0 ? encounters::GroupOf(static_cast<uint32_t>(sel)) : 0;
                 s_Title[0] = 0;
@@ -420,7 +434,7 @@ namespace za::debugpage {
         static uint32_t Callback(void* model) {
             if (s_Page && model == Model()) {
                 if (s_Category == Items) return s_OrderCount;
-                if (s_Category == Cheats) return cheats::Count();
+                if (s_Category == Cheats) return s_CheatTab ? events::Count() : cheats::Count();
                 return encounters::GetGroup(s_Group).count;
             }
             return Orig(model);
@@ -462,6 +476,12 @@ namespace za::debugpage {
                     if (static_cast<uint32_t>(prev) >= g.first && static_cast<uint32_t>(prev) < g.first + g.count)
                         RedrawRow(static_cast<uint32_t>(prev) - g.first);
                 }
+                return;
+            }
+            int ev = EventRow(row);
+            if (ev >= 0) {
+                // can't be turned off
+                if (!value || !events::Enable(static_cast<uint32_t>(ev))) RedrawRow(row);
                 return;
             }
             if (CheatRow(row)) {
@@ -541,6 +561,13 @@ namespace za::debugpage {
             char label[32];
             std::snprintf(label, sizeof(label), "zadebug_desc_cheat_%u", i);
             text::Register(label, cheats::Desc(i));
+        }
+        for (uint32_t i = 0; i < events::Count(); i++) {
+            char label[32];
+            std::snprintf(label, sizeof(label), "zadebug_desc_event_%u", i);
+            text::Register(label, events::Desc(i));
+            std::snprintf(label, sizeof(label), "zadebug_event_%u", i);
+            text::Register(label, events::Name(i));
         }
         for (uint32_t k = 0; k < PaneSlots; k++) {
             char label[24];

@@ -8,8 +8,8 @@ On any other build the boot code checks fail and the mod doesn't hook anything.
   itself is in `zadebug/source/program/` (`main.cpp`, `za/*`); everything else is exlaunch.
   - `za/xmenu.cpp`: Y hint in the X menu, Debug menu (the game's Help & Settings with our three buttons).
   - `za/debugpage.cpp`: the Debug pages (a GameSettingPage with our rows): Items, Cheats, Force Encounter.
-  - `za/items.cpp`, `za/cheats.cpp`, `za/encounters.cpp`, `za/settings.cpp`: bag access, code-patch cheats, forced
-    encounters, `settings.ini`.
+  - `za/items.cpp`, `za/cheats.cpp`, `za/events.cpp`, `za/encounters.cpp`, `za/settings.cpp`: bag access, code-patch
+    cheats, Mystery Gift flags (system flag map of the flag manager), forced encounters, `settings.ini`.
   - `za/text.cpp`, `za/ui.cpp`, `za/hid.cpp`, `za/log.cpp`: our UI texts, pane lookup, pad input, async SD log.
   - `za/trace.cpp`, `za/dump.cpp`, `za/perf.cpp`: diagnostics, only built with `-DZADEBUG_DIAG`.
 - **Generated** files (don't edit by hand):

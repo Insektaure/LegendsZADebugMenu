@@ -44,6 +44,8 @@ Set the exact count of any item in your bag.
 </p>
 
 ## Cheats
+Two tabs, switched with **L / R**: **Cheats** and **Events**.
+
 Each cheat patches one instruction of the game code. The current state is read from the code itself, so a cheat
 turned on by an Atmosphère cheat code also shows up here. The values are saved in `settings.ini` and re-applied
 every time the game starts.
@@ -73,6 +75,21 @@ included, pass PKHeX's legality check.
 **Stealth (Wild Pokémon).** The game already has a "don't perceive the player" tag, used during events. The cheat makes
 wild Pokémon behave as if you always had it.
 
+### Events
+Each row receives a Mystery Gift that can't be redeemed anymore.
+Turning one On sets the game's own Mystery Gift flag and adds the Mega Stones the gift came with.
+
+<img src="screenshots/08-events.jpg" width="60%" alt="Cheats page: Events tab">
+
+| Event | What you get |
+|---|---|
+| Diancie & Mewtwo | Diancite, Mewtwonite X, Mewtwonite Y, and the Diancie and Mewtwo side missions |
+| Mega Garchomp Z | The Mega Garchomp Z rift in the Mega Dimension |
+
+Everything else is normal gameplay: the side missions and the rift appear when the game's own conditions are met (story
+and Mega Dimension progress), and the Pokémon are obtained by playing them. The flags are saved with your next save and
+can't be turned off: a gift already received in your save shows On. They aren't stored in `settings.ini`.
+
 ## Force Encounter
 Choose the species (and form) of the wild Pokémon that spawn, from the 445 entries of the community encounter codes.
 
@@ -89,7 +106,7 @@ Choose the species (and form) of the wild Pokémon that spawn, from the 445 entr
 - This setting is not saved: it is always Off when the game starts.
 
 ## Files on the SD card
-- `sd:/config/LegendsZADebugMenu/settings.ini`: the Cheats page values. Plain `key=value` lines; toggles are `1` / `0`,
+- `sd:/config/LegendsZADebugMenu/settings.ini`: the Cheats tab values. Plain `key=value` lines; toggles are `1` / `0`,
   the multiplier cheats use the number shown on the page. You can edit it by hand: invalid values are ignored.
 - `sd:/config/LegendsZADebugMenu/zadebug.log`: log of the last session (boot, menu, changes). Useful for bug reports.
 
