@@ -65,6 +65,7 @@ every time the game starts.
 | Stealth (Wild Pokémon) | Off / On | Wild Pokémon never perceive you: they don't notice you or become aggressive. |
 | Stealth (Z-A Royale) | Off / On | The Z-A Royale trainers' presence gauge stays empty. |
 | Instant Text | Off / On | Text boxes appear at once: the game's own hidden fastest text speed. You still press A to continue. |
+| Infinite Mega Energy | Off / On | Your Mega gauge stays full: every change to it (gain, use, drain while Mega Evolved) is replaced by the maximum. Only your gauge, the one on the HUD. |
 | Shiny Alert | Off / On | A Z-A Royale-style banner shows the species, with the bonus card sound, when a shiny wild Pokémon spawns. It only reads the spawn: nothing is changed. Spawns are made a little ahead of you, so look around. |
 | Money | 0 … 9,999,999 | Your money, set through the game's own money functions. Left / Right: ±1,000; hold for ±10,000 after 1 s, ±100,000 after 2.5 s. Not stored in `settings.ini`. |
 

@@ -81,6 +81,7 @@ FUNCS = [
     ('Money_Max', 0x2d6a634, 'player money cap: () -> u32 (9,999,999)'),
     ('Announce_Show', 0x9a9134, 'HUD announcement banner: (announcer, id); id indexes the label table at 0x3f28480 (5 = hud_announce_02_01, TBD placeholder never requested by the game)'),
     ('Sound_Play', 0x357cc0, 'play a sound event by name: (sound manager, hstr* event), e.g. PLAY_UI_HUD_DAYNIGHT_ANNOUNCE from 0x842354'),
+    ('Mega_SetEnergy', 0x200454, 'Mega energy setter (s0 value, x0 owner): clamps to [0, +0x1ac], stores +0x1a8, HUD gauge refreshed when owner +0x148 is set'),
     ('WildSpawn_SpecReady', 0x6562a4, 'wild spawn builder 0x656060 right after FixInitSpec (0x656298): x1 = InitialSpec (TID +0x18, PID +0x20, species +0x2a, form +0x2c)'),
 ]
 

@@ -79,6 +79,7 @@ namespace off {
     constexpr uintptr_t Money_Max = 0x2d6a634;  // player money cap: () -> u32 (9,999,999)
     constexpr uintptr_t Announce_Show = 0x9a9134;  // HUD announcement banner: (announcer, id); id indexes the label table at 0x3f28480 (5 = hud_announce_02_01, TBD placeholder never requested by the game)
     constexpr uintptr_t Sound_Play = 0x357cc0;  // play a sound event by name: (sound manager, hstr* event), e.g. PLAY_UI_HUD_DAYNIGHT_ANNOUNCE from 0x842354
+    constexpr uintptr_t Mega_SetEnergy = 0x200454;  // Mega energy setter (s0 value, x0 owner): clamps to [0, +0x1ac], stores +0x1a8, HUD gauge refreshed when owner +0x148 is set
     constexpr uintptr_t WildSpawn_SpecReady = 0x6562a4;  // wild spawn builder 0x656060 right after FixInitSpec (0x656298): x1 = InitialSpec (TID +0x18, PID +0x20, species +0x2a, form +0x2c)
     constexpr uintptr_t FlagsPtr = 0x3ec3328;  // pointer to the event flag manager (+0x200 ready), as used by Help & Settings for FLAG_TIPS_ENABLE
     constexpr uintptr_t BagPtr = 0x47db900;  // pointer to the bag block; item id entry at +0x18 + id*0x10 {u32 pouch, i32 count, u32 flags, u32 pad}
@@ -172,6 +173,7 @@ namespace off {
         { "Money_Max", 0x2d6a634, { 0xFD, 0x7B, 0xBF, 0xA9, 0xFD, 0x03, 0x00, 0x91 } },
         { "Announce_Show", 0x9a9134, { 0x08, 0x60, 0x44, 0x39, 0xE8, 0x05, 0x00, 0x34 } },
         { "Sound_Play", 0x357cc0, { 0xFF, 0xC3, 0x01, 0xD1, 0xFD, 0x7B, 0x04, 0xA9 } },
+        { "Mega_SetEnergy", 0x200454, { 0xFF, 0xC3, 0x01, 0xD1, 0xE8, 0x1B, 0x00, 0xFD } },
         { "WildSpawn_SpecReady", 0x6562a4, { 0xE8, 0x03, 0x13, 0xAA, 0x7F, 0x02, 0x00, 0x94 } },
     };
 }
