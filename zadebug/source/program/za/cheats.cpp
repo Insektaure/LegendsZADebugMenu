@@ -2,6 +2,7 @@
 
 #include "cooldown.hpp"
 #include "game.hpp"
+#include "invincible.hpp"
 #include "lib.hpp"
 #include "log.hpp"
 #include "mega.hpp"
@@ -10,7 +11,8 @@
 namespace za::cheats {
 
     namespace {
-        enum class Enc { Toggle, MovW8Pow2, CmpLsl, RollMaxDiv, Flag };   // Flag: no patch, a switch read by a hook
+        enum class Enc { Toggle, MovW8Pow2, CmpLsl, RollMaxDiv, Flag, Level };
+        // Flag: no patch, a switch read by a hook. Level: no patch, a step read by a hook, shown as 2^step.
 
         struct Cheat {
             const char16_t* name;
@@ -23,6 +25,7 @@ namespace za::cheats {
             uint32_t options;
             int partner;
             bool* flag = nullptr;
+            uint32_t* level = nullptr;
         };
 
         constexpr Cheat Cheats[] = {
@@ -45,6 +48,8 @@ namespace za::cheats {
             // text speed setter (0x129f20c) indexes its tables with the speed: 3 is the game's hidden instant speed (255 characters per step)
             { u"Instant Text", u"Text boxes appear at once, using the game's hidden fastest text speed. You still press A to continue.", "instantText", 0x129F218, 0x2A0103F4, Enc::Toggle, 0x52800074, 2, -1 },
             { u"Infinite Mega Energy", u"Your Mega gauge stays full: Mega Evolve whenever you want, for as long as you want.", "infiniteMegaEnergy", 0, 0, Enc::Flag, 0, 2, -1, &mega::g_Infinite },
+            { u"Invincible Pokémon", u"Your Pokémon never lose HP. Only your Pokémon: wild and opposing Pokémon take damage normally.", "invinciblePokemon", 0, 0, Enc::Flag, 0, 2, -1, &invincible::g_Enabled },
+            { u"Damage Multiplier", u"Multiplies the HP your opponents lose. Only wild and opposing Pokémon: your Pokémon take normal damage.", "damageMultiplier", 0, 0, Enc::Level, 0, 11, -1, nullptr, &invincible::g_DamageLevel },
             { u"No Move Cooldowns", u"Your Pokémon's moves are ready again right away. Only your Pokémon: wild and opposing Pokémon keep their cooldowns.", "noMoveCooldowns", 0, 0, Enc::Flag, 0, 2, -1, &cooldown::g_Disabled },
             { u"Shiny Alert", u"Shows a banner with the species and plays a sound when a shiny wild Pokémon spawns. Spawns are made a little ahead of you: look around.", "shinyAlert", 0, 0, Enc::Flag, 0, 2, -1, &shinyalert::g_Enabled },
         };
@@ -58,7 +63,7 @@ namespace za::cheats {
             if (v == 0) return c.orig;
             switch (c.enc) {
             case Enc::Toggle: return c.on;
-            case Enc::Flag: return v;
+            case Enc::Flag: case Enc::Level: return v;
             case Enc::MovW8Pow2: return 0x52800008u | ((1u << v) << 5);
             case Enc::CmpLsl: return c.orig | (v << 10);
             // 100.0f = 0x42C80000, dividing by 2^v only lowers the exponent
@@ -69,6 +74,7 @@ namespace za::cheats {
 
         uint32_t Read(const Cheat& c) {
             if (c.enc == Enc::Flag) return *c.flag ? 1 : 0;
+            if (c.enc == Enc::Level) return *c.level;
             return *reinterpret_cast<const uint32_t*>(game::Base() + c.offset);
         }
     }
@@ -83,7 +89,7 @@ namespace za::cheats {
     int Value(uint32_t i) {
         if (i >= N) return -1;
         uint32_t cur = Read(Cheats[i]);
-        if (Cheats[i].enc == Enc::Flag) return static_cast<int>(cur);
+        if (Cheats[i].enc == Enc::Flag || Cheats[i].enc == Enc::Level) return static_cast<int>(cur);
         for (uint32_t v = 0; v < Cheats[i].options; v++)
             if (Encode(Cheats[i], v) == cur) return static_cast<int>(v);
         return -1;
@@ -97,6 +103,11 @@ namespace za::cheats {
     namespace {
         bool Write(uint32_t i, uint32_t value) {
             const Cheat& c = Cheats[i];
+            if (c.enc == Enc::Level) {
+                *c.level = value;
+                ZA_LOG("[cheats] %u set to %u", i, value);
+                return true;
+            }
             if (c.enc == Enc::Flag) {
                 *c.flag = value != 0;
                 ZA_LOG("[cheats] %u set to %u", i, value);

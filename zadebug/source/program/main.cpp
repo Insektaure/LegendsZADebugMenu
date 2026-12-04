@@ -10,6 +10,7 @@
 #include "program/za/debugpage.hpp"
 #include "program/za/shinyalert.hpp"
 #include "program/za/cooldown.hpp"
+#include "program/za/invincible.hpp"
 #include "program/za/mega.hpp"
 #include "program/za/settings.hpp"
 
@@ -42,6 +43,7 @@ extern "C" void exl_main(void* x0, void* x1) {
     za::shinyalert::Install();
     za::mega::Install();
     za::cooldown::Install();
+    za::invincible::Install();
 #ifdef ZADEBUG_DIAG
     za::trace::Install(base);
     za::dump::Install();

@@ -66,6 +66,8 @@ every time the game starts.
 | Stealth (Z-A Royale) | Off / On | The Z-A Royale trainers' presence gauge stays empty. |
 | Instant Text | Off / On | Text boxes appear at once: the game's own hidden fastest text speed. You still press A to continue. |
 | Infinite Mega Energy | Off / On | Your Mega gauge stays full: every change to it (gain, use, drain while Mega Evolved) is replaced by the maximum. Only your gauge, the one on the HUD. |
+| Invincible Pokémon | Off / On | Your Pokémon never lose HP: every HP drop is ignored, healing still works. Only your side (`PlayerPartnerTeam`): wild Pokémon and opposing trainers' Pokémon take damage normally. |
+| Damage Multiplier | x1 … x1024 | Multiplies the HP that wild and opposing Pokémon lose (x1024 knocks out most Pokémon in one hit, even level 200 rogue Mega Pokémon go down fast). Your Pokémon take normal damage. |
 | No Move Cooldowns | Off / On | Your Pokémon's moves are ready again right away. Only your side (the game's own `PlayerPartnerTeam`): wild Pokémon and opposing trainers' Pokémon keep their cooldowns. |
 | Shiny Alert | Off / On | A Z-A Royale-style banner shows the species, with the bonus card sound, when a shiny wild Pokémon spawns. It only reads the spawn: nothing is changed. Spawns are made a little ahead of you, so look around. |
 | Money | 0 … 9,999,999 | Your money, set through the game's own money functions. Left / Right: ±1,000; hold for ±10,000 after 1 s, ±100,000 after 2.5 s. Not stored in `settings.ini`. |
