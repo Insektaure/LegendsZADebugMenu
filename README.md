@@ -75,6 +75,15 @@ can be an alpha (base chance of at least 0.1%) an alpha. Spawns that can never b
 then makes the alpha (level bonus, size, moves, IVs), so the results are legal: alphas caught with it, shiny alphas
 included, pass PKHeX's legality check.
 
+**Shiny Alert.** The alert only reads each new wild spawn with the game's own shiny test; it doesn't change what is
+generated. The banner is the game's announcement banner in the Z-A Royale style, and the name is taken from the Force
+Encounter list (with Force Encounter on, the forced species).
+
+<p>
+  <img src="screenshots/09-shiny-alert-flabebe.jpg" width="49%" alt="Shiny Alert: A shiny Flabébé Red Flower appeared!">
+  <img src="screenshots/10-shiny-alert-pancham.jpg" width="49%" alt="Shiny Alert: A shiny Pancham appeared!">
+</p>
+
 **Stealth (Wild Pokémon).** The game already has a "don't perceive the player" tag, used during events. The cheat makes
 wild Pokémon behave as if you always had it.
 
