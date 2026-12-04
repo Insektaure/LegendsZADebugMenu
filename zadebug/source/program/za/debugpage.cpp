@@ -8,6 +8,7 @@
 #include "cheats.hpp"
 #include "encounters.hpp"
 #include "events.hpp"
+#include "money.hpp"
 #include "settings.hpp"
 #include "log.hpp"
 #include "text.hpp"
@@ -95,8 +96,8 @@ namespace za::debugpage {
         }
 
         void BuildOrder() {
-            const auto& p = CurPocket();
             s_OrderCount = 0;
+            const auto& p = CurPocket();
             for (int pass = 0; pass < 2; pass++)
                 for (uint32_t i = 0; i < p.count && s_OrderCount < 512; i++)
                     if ((items::Count(p.ids[i]) > 0) == (pass == 0)) s_Order[s_OrderCount++] = static_cast<uint16_t>(i);
@@ -137,6 +138,9 @@ namespace za::debugpage {
 
         struct RowInfo { uint32_t type, flag, value; };   // type 1 = two choices, 2 = slider
 
+        // after the cheats, not saved in settings.ini
+        bool MoneyRow(uint32_t row) { return s_Category == Cheats && s_CheatTab == 0 && row == cheats::Count() && money::Max() > 0; }
+
         bool CheatRow(uint32_t row) { return s_Category == Cheats && s_CheatTab == 0 && row < cheats::Count(); }
 
         int EventRow(uint32_t row) {
@@ -154,6 +158,7 @@ namespace za::debugpage {
             if (mon >= 0) return { 1, 0, encounters::Selected() == mon ? 1u : 0u };
             int ev = EventRow(row);
             if (ev >= 0) return { 1, 0, events::Value(static_cast<uint32_t>(ev)) > 0 ? 1u : 0u };
+            if (MoneyRow(row)) return { 2, 1, SliderPos(money::Get(), money::Max()) };
             if (CheatRow(row)) {
                 int v = cheats::Value(row);
                 uint32_t u = v < 0 ? 0 : static_cast<uint32_t>(v);
@@ -167,6 +172,61 @@ namespace za::debugpage {
         }
 
         uint64_t Packed(const RowInfo& i) { return i.type | (static_cast<uint64_t>(i.flag) << 32); }
+
+        float* FindSrt(uintptr_t pane, const float (&layout)[10], int skip);
+
+        char16_t s_MoneyText[16] = u"";
+
+        void FormatMoney(uint32_t v) {
+            char16_t tmp[16];
+            int n = 0, digits = 0;
+            do {
+                if (digits && digits % 3 == 0) tmp[n++] = u',';
+                tmp[n++] = static_cast<char16_t>(u'0' + v % 10);
+                v /= 10;
+                digits++;
+            } while (v);
+            for (int i = 0; i < n; i++) s_MoneyText[i] = tmp[n - 1 - i];
+            s_MoneyText[n] = 0;
+        }
+
+        int s_LayoutMisses = 0;
+
+        // Collapse a pane to zero width (scale x). Its visibility is animated by the row, its scale isn't.
+        void SetCollapsed(void* tv, const game::HashStr* row, const char* name, const float (&layout)[10], bool collapsed) {
+            char path[128];
+            std::snprintf(path, sizeof(path), "%s/%s", row->str, name);
+            uintptr_t pane = ui::FindPane(tv, path, name);
+            float flat[10];
+            for (int i = 0; i < 10; i++) flat[i] = layout[i];
+            flat[6] = 0;
+            float* srt = FindSrt(pane, layout, 0);
+            if (!srt) srt = FindSrt(pane, flat, 0);
+            if (srt) srt[6] = collapsed ? 0.0f : layout[6];
+            else if (pane && s_LayoutMisses < 8) { s_LayoutMisses++; ZA_LOG("[debug] %s: layout not matched", path); }
+        }
+
+        // Slider rows: the Money row collapses the gauge and widens the number over it. Row panes are reused while
+        // scrolling, so every slider row sets its look back.
+        void SetPlainValue(void* tv, const game::HashStr* row, bool plain) {
+            static const float GaugeBg[10] = { -433, -2, 0, 0, 0, 0, 1, 1, 840, 12 };
+            static const float Gauge[10] = { -433, -2, 0, 0, 0, 0, 1, 1, 1692, 48 };
+            SetCollapsed(tv, row, "P_gauge_bg_00", GaugeBg, plain);
+            SetCollapsed(tv, row, "P_gauge_bg_01", GaugeBg, plain);
+            SetCollapsed(tv, row, "L_gauge_00", Gauge, plain);
+            static const float Normal[10] = { 480, 0, 0, 0, 0, 0, 0.9f, 0.9f, 52, 58 };
+            static const float Wide[10] = { 55, 0, 0, 0, 0, 0, 0.9f, 0.9f, 1000, 58 };   // centre of the value area
+            char path[128];
+            std::snprintf(path, sizeof(path), "%s/T_volume_00", row->str);
+            uintptr_t pane = ui::FindPane(tv, path, "T_volume_00");
+            float* srt = FindSrt(pane, Normal, 0);
+            if (!srt) srt = FindSrt(pane, Wide, 0);
+            if (srt) {
+                const float* l = plain ? Wide : Normal;
+                srt[0] = l[0];
+                srt[8] = l[8];
+            }
+        }
 
         void SetChoices2(void* tv, const game::HashStr* row, const char* c0, const char* c1) {
             auto a = Hs(c0), b = Hs(c1);
@@ -192,9 +252,21 @@ namespace za::debugpage {
                 if (!CheatRow(r) || cheats::KindOf(r) == cheats::Kind::Toggle)
                     SetChoices2(tv, row, "msg_ui_option_common_02", "msg_ui_option_common_01");
                 else {
+                    SetPlainValue(tv, row, false);
                     int v = cheats::Value(r);
                     game::Call<void>(off::GS_SetSliderNumber, tv, row, cheats::Display(r, v < 0 ? 0 : static_cast<uint32_t>(v)));
                 }
+                return;
+            }
+            if (MoneyRow(r)) {
+                auto l = Hs("zadebug_money");
+                game::Call<void>(off::GS_SetRowLabel, tv, row, &l);
+                SetPlainValue(tv, row, true);
+                FormatMoney(money::Get());
+                char path[128];
+                std::snprintf(path, sizeof(path), "%s/T_volume_00", row->str);
+                auto pane = Hs(path), file = Hs("option"), value = Hs("zadebug_money_value");
+                game::Call<void>(off::Text_SetPane, tv, &pane, &file, &value);
                 return;
             }
             uint16_t id; uint32_t max;
@@ -211,8 +283,10 @@ namespace za::debugpage {
             game::Call<void>(off::Text_SetPane, tv, &pane, &file, &name);
             if (max == 1)
                 SetChoices2(tv, row, "msg_ui_option_common_06", "msg_ui_option_common_05");
-            else
+            else {
+                SetPlainValue(tv, row, false);
                 game::Call<void>(off::GS_SetSliderNumber, tv, row, items::Count(id));
+            }
         }
 
         void Rebuild() { game::Call<void>(off::GS_Rebuild, s_Page); }
@@ -307,6 +381,7 @@ namespace za::debugpage {
             }
             if (CheatRow(row)) std::snprintf(label, sizeof(label), "zadebug_desc_cheat_%u", row);
             else if (EventRow(row) >= 0) std::snprintf(label, sizeof(label), "zadebug_desc_event_%u", row);
+            else if (MoneyRow(row)) std::snprintf(label, sizeof(label), "zadebug_desc_money");
             else if (MonRow(row) >= 0) std::snprintf(label, sizeof(label), "zadebug_desc_enc");
             else std::snprintf(label, sizeof(label), "zadebug_empty");
             auto hs = Hs(label);
@@ -360,13 +435,25 @@ namespace za::debugpage {
                 return true;
             }
             uint16_t id; uint32_t max;
-            if (!ItemRow(row, id, max) || max == 1) return false;
+            bool cash = MoneyRow(row);
+            if (!cash && (!ItemRow(row, id, max) || max == 1)) return false;
             uint64_t now = Ticks();
             if (dir != s_HoldDir || now - s_LastStep > TickHz / 4) s_HoldStart = now;
             s_HoldDir = dir;
             s_LastStep = now;
             uint64_t held = now - s_HoldStart;
             uint32_t step = held > TickHz * 5 / 2 ? 100 : held > TickHz ? 10 : 1;
+            if (cash) {
+                step *= 1000;
+                uint32_t m = money::Get(), cap = money::Max();
+                uint32_t next = dir > 0 ? (cap - m < step ? cap : m + step) : (m > step ? m - step : 0);
+                if (next != m) {
+                    money::Set(next);
+                    RowInfo i = Info(row);
+                    game::Call<void>(off::GS_RowRefresh, s_Page, row, Packed(i), i.value, dir > 0 ? 1u : 0u);
+                }
+                return true;
+            }
             uint32_t n = items::Count(id);
             uint32_t next = dir > 0 ? (n + step > max ? max : n + step) : (n > step ? n - step : 0);
             if (next == n) return true;
@@ -434,7 +521,7 @@ namespace za::debugpage {
         static uint32_t Callback(void* model) {
             if (s_Page && model == Model()) {
                 if (s_Category == Items) return s_OrderCount;
-                if (s_Category == Cheats) return s_CheatTab ? events::Count() : cheats::Count();
+                if (s_Category == Cheats) return s_CheatTab ? events::Count() : cheats::Count() + (money::Max() ? 1 : 0);
                 return encounters::GetGroup(s_Group).count;
             }
             return Orig(model);
@@ -543,7 +630,11 @@ namespace za::debugpage {
     bool Active() { return s_Page != nullptr; }
     void OnPad(uint64_t) {}
     void OnTick() {
-        if (!(s_Page && s_OpgSrt && s_TitleSrt)) return;
+        if (!s_Page) return;
+        // the row widget setup after our texts shows the gauge again
+        for (auto& sl : s_Slots)
+            if (sl.row >= 0 && sl.pane.str && MoneyRow(static_cast<uint32_t>(sl.row))) SetPlainValue(TextView(), &sl.pane, true);
+        if (!(s_OpgSrt && s_TitleSrt)) return;
         PlaceTitle();
         if (s_TitleWait >= 0 && (s_OpgSrt[0] != s_OpgStart || ++s_TitleWait > 60)) {
             s_TitleWait = -1;
@@ -556,6 +647,9 @@ namespace za::debugpage {
         text::Register("zadebug_soon", u"Coming soon");
         text::Register("zadebug_title", s_Title);
         text::Register("zadebug_empty", u"");
+        text::Register("zadebug_money", u"Money");
+        text::Register("zadebug_money_value", s_MoneyText, true);
+        text::Register("zadebug_desc_money", u"Your money. Left / Right: -1,000 / +1,000. Hold to go faster: 10,000 after 1 s, 100,000 after 2.5 s. Up to 9,999,999.");
         text::Register("zadebug_desc_enc", u"Wild Pokémon that spawn from now on will be this one. Load another area to see it.");
         for (uint32_t i = 0; i < cheats::Count(); i++) {
             char label[32];

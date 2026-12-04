@@ -76,6 +76,9 @@ FUNCS = [
     ('DialogSystem_Get', 0xa59c64, 'dialog system singleton getter (null = none); Restore Defaults calls it from 0x2c80acc'),
     ('UiScene_Build', 0x10ba720, 'UI page tree: build pages from a FlatBuffer (scene, root table, flag)'),
     ('Encounter_Species', 0xe3eb80, 'community encounter code anchor'),
+    ('Money_Get', 0x2919b28, 'player money: () -> u32 (0 when the money component is missing)'),
+    ('Money_Set', 0x2d6a5e0, 'player money: (u32), capped by the game at Money_Max (save writer 0x9c18d8 caps too)'),
+    ('Money_Max', 0x2d6a634, 'player money cap: () -> u32 (9,999,999)'),
 ]
 
 # data (no code check)

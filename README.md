@@ -64,6 +64,7 @@ every time the game starts.
 | Stop Time (Mega Dimension) | Off / On | The Mega Dimension timer stops. |
 | Stealth (Wild Pokémon) | Off / On | Wild Pokémon never perceive you: they don't notice you or become aggressive. |
 | Stealth (Z-A Royale) | Off / On | The Z-A Royale trainers' presence gauge stays empty. |
+| Money | 0 … 9,999,999 | Your money, set through the game's own money functions. Left / Right: ±1,000; hold for ±10,000 after 1 s, ±100,000 after 2.5 s. Not stored in `settings.ini`. |
 
 **Alpha Chance.** Every wild spawn entry has its own alpha chance (a percentage in the game data). The game draws a
 random number between 0 and 100 and the Pokémon is an alpha if it falls under that chance. The cheat shrinks the

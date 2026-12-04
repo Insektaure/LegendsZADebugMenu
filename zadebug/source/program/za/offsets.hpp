@@ -74,6 +74,9 @@ namespace off {
     constexpr uintptr_t DialogSystem_Get = 0xa59c64;  // dialog system singleton getter (null = none); Restore Defaults calls it from 0x2c80acc
     constexpr uintptr_t UiScene_Build = 0x10ba720;  // UI page tree: build pages from a FlatBuffer (scene, root table, flag)
     constexpr uintptr_t Encounter_Species = 0xe3eb80;  // community encounter code anchor
+    constexpr uintptr_t Money_Get = 0x2919b28;  // player money: () -> u32 (0 when the money component is missing)
+    constexpr uintptr_t Money_Set = 0x2d6a5e0;  // player money: (u32), capped by the game at Money_Max (save writer 0x9c18d8 caps too)
+    constexpr uintptr_t Money_Max = 0x2d6a634;  // player money cap: () -> u32 (9,999,999)
     constexpr uintptr_t FlagsPtr = 0x3ec3328;  // pointer to the event flag manager (+0x200 ready), as used by Help & Settings for FLAG_TIPS_ENABLE
     constexpr uintptr_t BagPtr = 0x47db900;  // pointer to the bag block; item id entry at +0x18 + id*0x10 {u32 pouch, i32 count, u32 flags, u32 pad}
     constexpr uintptr_t UiGlobalsPtr = 0x3ec32c8;  // pointer to UI globals: +0x100 ready (u32), +0xa8 Help & Settings presenter (views +0xd8/+0xe0/+0xe8)
@@ -156,5 +159,8 @@ namespace off {
         { "DialogSystem_Get", 0xa59c64, { 0xA8, 0xB6, 0x02, 0xB0, 0x08, 0x01, 0x2F, 0x91 } },
         { "UiScene_Build", 0x10ba720, { 0xFF, 0x43, 0x03, 0xD1, 0xFD, 0x7B, 0x07, 0xA9 } },
         { "Encounter_Species", 0xe3eb80, { 0x60, 0x3A, 0x40, 0xF9, 0x0F, 0x26, 0x00, 0x94 } },
+        { "Money_Get", 0x2919b28, { 0xFD, 0x7B, 0xBF, 0xA9, 0xFD, 0x03, 0x00, 0x91 } },
+        { "Money_Set", 0x2d6a5e0, { 0xFD, 0x7B, 0xBE, 0xA9, 0xF3, 0x0B, 0x00, 0xF9 } },
+        { "Money_Max", 0x2d6a634, { 0xFD, 0x7B, 0xBF, 0xA9, 0xFD, 0x03, 0x00, 0x91 } },
     };
 }
