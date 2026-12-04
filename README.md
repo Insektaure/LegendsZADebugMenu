@@ -64,6 +64,8 @@ every time the game starts.
 | Stop Time (Mega Dimension) | Off / On | The Mega Dimension timer stops. |
 | Stealth (Wild Pokémon) | Off / On | Wild Pokémon never perceive you: they don't notice you or become aggressive. |
 | Stealth (Z-A Royale) | Off / On | The Z-A Royale trainers' presence gauge stays empty. |
+| Instant Text | Off / On | Text boxes appear at once: the game's own hidden fastest text speed. You still press A to continue. |
+| Shiny Alert | Off / On | A Z-A Royale-style banner shows the species, with the bonus card sound, when a shiny wild Pokémon spawns. It only reads the spawn: nothing is changed. Spawns are made a little ahead of you, so look around. |
 | Money | 0 … 9,999,999 | Your money, set through the game's own money functions. Left / Right: ±1,000; hold for ±10,000 after 1 s, ±100,000 after 2.5 s. Not stored in `settings.ini`. |
 
 **Alpha Chance.** Every wild spawn entry has its own alpha chance (a percentage in the game data). The game draws a

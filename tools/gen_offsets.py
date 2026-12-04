@@ -79,6 +79,9 @@ FUNCS = [
     ('Money_Get', 0x2919b28, 'player money: () -> u32 (0 when the money component is missing)'),
     ('Money_Set', 0x2d6a5e0, 'player money: (u32), capped by the game at Money_Max (save writer 0x9c18d8 caps too)'),
     ('Money_Max', 0x2d6a634, 'player money cap: () -> u32 (9,999,999)'),
+    ('Announce_Show', 0x9a9134, 'HUD announcement banner: (announcer, id); id indexes the label table at 0x3f28480 (5 = hud_announce_02_01, TBD placeholder never requested by the game)'),
+    ('Sound_Play', 0x357cc0, 'play a sound event by name: (sound manager, hstr* event), e.g. PLAY_UI_HUD_DAYNIGHT_ANNOUNCE from 0x842354'),
+    ('WildSpawn_SpecReady', 0x6562a4, 'wild spawn builder 0x656060 right after FixInitSpec (0x656298): x1 = InitialSpec (TID +0x18, PID +0x20, species +0x2a, form +0x2c)'),
 ]
 
 # data (no code check)
@@ -88,6 +91,11 @@ DATA = [
     ('UiGlobalsPtr', 0x3ec32c8, 'pointer to UI globals: +0x100 ready (u32), +0xa8 Help & Settings presenter (views +0xd8/+0xe0/+0xe8)'),
     ('ScreenRegistry', 0x60ffb00, 'global UI screen registry (bss), used by Screen_OpenByName'),
     ('ItemManagerPtr', 0x47db900, 'global item manager pointer (bss), community item codes anchor'),
+    ('AnnouncerPtr', 0x610db78, 'HUD announcer object (null until the field HUD exists)'),
+    ('AnnouncerReady', 0x610dc00, 'u32, nonzero once the announcer global is set up (checked by 0x9a901c)'),
+    ('SoundManagerPtr', 0x3ec5500, 'pointer to the sound manager passed to Sound_Play'),
+    ('AnnounceTable_Pane', 0x33a1670, 'u32 per announcement: text pane index into 0x3f28468 (1 = T_announce_00, 2 = T_announce_01)'),
+    ('AnnounceTable_Ptn', 0x33a16f0, 'u32 per announcement: frame of hud_announce_00_ptn (0 standard, 1 nothing visible, 2/3 Z-A Royale, 4 hyperspace, 5 Bonus Ball)'),
 ]
 
 # X menu object layout

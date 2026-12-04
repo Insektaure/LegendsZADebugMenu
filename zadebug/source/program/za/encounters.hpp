@@ -13,6 +13,8 @@ namespace za::encounters {
 
     uint32_t Count();
     const char16_t* Name(uint32_t i);
+    // exact species and form, else the first entry of the species, else -1
+    int Find(uint16_t species, uint16_t form);
     uint32_t GroupCount();
     const Group& GetGroup(uint32_t g);
     uint32_t GroupOf(uint32_t i);

@@ -3,11 +3,12 @@
 #include "game.hpp"
 #include "lib.hpp"
 #include "log.hpp"
+#include "shinyalert.hpp"
 
 namespace za::cheats {
 
     namespace {
-        enum class Enc { Toggle, MovW8Pow2, CmpLsl, RollMaxDiv };
+        enum class Enc { Toggle, MovW8Pow2, CmpLsl, RollMaxDiv, Flag };   // Flag: no patch, a switch read by a hook
 
         struct Cheat {
             const char16_t* name;
@@ -19,6 +20,7 @@ namespace za::cheats {
             uint32_t on;
             uint32_t options;
             int partner;
+            bool* flag = nullptr;
         };
 
         constexpr Cheat Cheats[] = {
@@ -38,6 +40,9 @@ namespace za::cheats {
             { u"Stealth (Wild Pok\u00e9mon)", u"Wild Pokémon never notice you or become aggressive.", "stealthWild", 0xDA7F2C, 0x3707EDF7, Enc::Toggle, 0x17FFFF6F, 2, -1 },
             // presence gauge (0x272781c) is clamped to 100 each frame; clamp to 0 instead
             { u"Stealth (Z-A Royale)", u"Z-A Royale trainers never notice you.", "stealthRoyale", 0x27286D0, 0x52A85908, Enc::Toggle, 0x52800008, 2, -1 },
+            // text speed setter (0x129f20c) indexes its tables with the speed: 3 is the game's hidden instant speed (255 characters per step)
+            { u"Instant Text", u"Text boxes appear at once, using the game's hidden fastest text speed. You still press A to continue.", "instantText", 0x129F218, 0x2A0103F4, Enc::Toggle, 0x52800074, 2, -1 },
+            { u"Shiny Alert", u"Shows a banner with the species and plays a sound when a shiny wild Pokémon spawns. Spawns are made a little ahead of you: look around.", "shinyAlert", 0, 0, Enc::Flag, 0, 2, -1, &shinyalert::g_Enabled },
         };
         constexpr uint32_t N = sizeof(Cheats) / sizeof(Cheats[0]);
 
@@ -49,6 +54,7 @@ namespace za::cheats {
             if (v == 0) return c.orig;
             switch (c.enc) {
             case Enc::Toggle: return c.on;
+            case Enc::Flag: return v;
             case Enc::MovW8Pow2: return 0x52800008u | ((1u << v) << 5);
             case Enc::CmpLsl: return c.orig | (v << 10);
             // 100.0f = 0x42C80000, dividing by 2^v only lowers the exponent
@@ -57,32 +63,41 @@ namespace za::cheats {
             return c.orig;
         }
 
-        uint32_t Read(const Cheat& c) { return *reinterpret_cast<const uint32_t*>(game::Base() + c.offset); }
+        uint32_t Read(const Cheat& c) {
+            if (c.enc == Enc::Flag) return *c.flag ? 1 : 0;
+            return *reinterpret_cast<const uint32_t*>(game::Base() + c.offset);
+        }
     }
 
     uint32_t Count() { return N; }
     const char16_t* Name(uint32_t i) { return i < N ? Cheats[i].name : u""; }
     const char16_t* Desc(uint32_t i) { return i < N ? Cheats[i].desc : u""; }
     const char* Key(uint32_t i) { return i < N ? Cheats[i].key : ""; }
-    Kind KindOf(uint32_t i) { return i < N && Cheats[i].enc != Enc::Toggle ? Kind::Slider : Kind::Toggle; }
+    Kind KindOf(uint32_t i) { return i < N && Cheats[i].enc != Enc::Toggle && Cheats[i].enc != Enc::Flag ? Kind::Slider : Kind::Toggle; }
     uint32_t Options(uint32_t i) { return i < N ? Cheats[i].options : 0; }
 
     int Value(uint32_t i) {
         if (i >= N) return -1;
         uint32_t cur = Read(Cheats[i]);
+        if (Cheats[i].enc == Enc::Flag) return static_cast<int>(cur);
         for (uint32_t v = 0; v < Cheats[i].options; v++)
             if (Encode(Cheats[i], v) == cur) return static_cast<int>(v);
         return -1;
     }
 
     uint32_t Display(uint32_t i, uint32_t value) {
-        if (i >= N || Cheats[i].enc == Enc::Toggle) return value;
+        if (i >= N || Cheats[i].enc == Enc::Toggle || Cheats[i].enc == Enc::Flag) return value;
         return 1u << Exp(Cheats[i], value);
     }
 
     namespace {
         bool Write(uint32_t i, uint32_t value) {
             const Cheat& c = Cheats[i];
+            if (c.enc == Enc::Flag) {
+                *c.flag = value != 0;
+                ZA_LOG("[cheats] %u set to %u", i, value);
+                return true;
+            }
             if (Value(i) < 0) {
                 ZA_LOG("[cheats] %u: unknown instruction %08x at %#x, not touching it", i, Read(c), c.offset);
                 return false;

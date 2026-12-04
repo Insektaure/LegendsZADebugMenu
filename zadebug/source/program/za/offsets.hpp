@@ -77,11 +77,19 @@ namespace off {
     constexpr uintptr_t Money_Get = 0x2919b28;  // player money: () -> u32 (0 when the money component is missing)
     constexpr uintptr_t Money_Set = 0x2d6a5e0;  // player money: (u32), capped by the game at Money_Max (save writer 0x9c18d8 caps too)
     constexpr uintptr_t Money_Max = 0x2d6a634;  // player money cap: () -> u32 (9,999,999)
+    constexpr uintptr_t Announce_Show = 0x9a9134;  // HUD announcement banner: (announcer, id); id indexes the label table at 0x3f28480 (5 = hud_announce_02_01, TBD placeholder never requested by the game)
+    constexpr uintptr_t Sound_Play = 0x357cc0;  // play a sound event by name: (sound manager, hstr* event), e.g. PLAY_UI_HUD_DAYNIGHT_ANNOUNCE from 0x842354
+    constexpr uintptr_t WildSpawn_SpecReady = 0x6562a4;  // wild spawn builder 0x656060 right after FixInitSpec (0x656298): x1 = InitialSpec (TID +0x18, PID +0x20, species +0x2a, form +0x2c)
     constexpr uintptr_t FlagsPtr = 0x3ec3328;  // pointer to the event flag manager (+0x200 ready), as used by Help & Settings for FLAG_TIPS_ENABLE
     constexpr uintptr_t BagPtr = 0x47db900;  // pointer to the bag block; item id entry at +0x18 + id*0x10 {u32 pouch, i32 count, u32 flags, u32 pad}
     constexpr uintptr_t UiGlobalsPtr = 0x3ec32c8;  // pointer to UI globals: +0x100 ready (u32), +0xa8 Help & Settings presenter (views +0xd8/+0xe0/+0xe8)
     constexpr uintptr_t ScreenRegistry = 0x60ffb00;  // global UI screen registry (bss), used by Screen_OpenByName
     constexpr uintptr_t ItemManagerPtr = 0x47db900;  // global item manager pointer (bss), community item codes anchor
+    constexpr uintptr_t AnnouncerPtr = 0x610db78;  // HUD announcer object (null until the field HUD exists)
+    constexpr uintptr_t AnnouncerReady = 0x610dc00;  // u32, nonzero once the announcer global is set up (checked by 0x9a901c)
+    constexpr uintptr_t SoundManagerPtr = 0x3ec5500;  // pointer to the sound manager passed to Sound_Play
+    constexpr uintptr_t AnnounceTable_Pane = 0x33a1670;  // u32 per announcement: text pane index into 0x3f28468 (1 = T_announce_00, 2 = T_announce_01)
+    constexpr uintptr_t AnnounceTable_Ptn = 0x33a16f0;  // u32 per announcement: frame of hud_announce_00_ptn (0 standard, 1 nothing visible, 2/3 Z-A Royale, 4 hyperspace, 5 Bonus Ball)
 
     constexpr ptrdiff_t XMenu_View = 0x128;  // UI view (UIKit widgets: Shortcut_xx, OptionGuide_xx)
     constexpr ptrdiff_t XMenu_State = 0x160;  // menu state (s32)
@@ -162,5 +170,8 @@ namespace off {
         { "Money_Get", 0x2919b28, { 0xFD, 0x7B, 0xBF, 0xA9, 0xFD, 0x03, 0x00, 0x91 } },
         { "Money_Set", 0x2d6a5e0, { 0xFD, 0x7B, 0xBE, 0xA9, 0xF3, 0x0B, 0x00, 0xF9 } },
         { "Money_Max", 0x2d6a634, { 0xFD, 0x7B, 0xBF, 0xA9, 0xFD, 0x03, 0x00, 0x91 } },
+        { "Announce_Show", 0x9a9134, { 0x08, 0x60, 0x44, 0x39, 0xE8, 0x05, 0x00, 0x34 } },
+        { "Sound_Play", 0x357cc0, { 0xFF, 0xC3, 0x01, 0xD1, 0xFD, 0x7B, 0x04, 0xA9 } },
+        { "WildSpawn_SpecReady", 0x6562a4, { 0xE8, 0x03, 0x13, 0xAA, 0x7F, 0x02, 0x00, 0x94 } },
     };
 }

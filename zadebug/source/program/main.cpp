@@ -8,6 +8,7 @@
 #include "program/za/dump.hpp"
 #include "program/za/xmenu.hpp"
 #include "program/za/debugpage.hpp"
+#include "program/za/shinyalert.hpp"
 #include "program/za/settings.hpp"
 
 #define ZADEBUG_VERSION "1.1.0"
@@ -36,6 +37,7 @@ extern "C" void exl_main(void* x0, void* x1) {
     za::text::Install();
     za::xmenu::Install();
     za::debugpage::Install();
+    za::shinyalert::Install();
 #ifdef ZADEBUG_DIAG
     za::trace::Install(base);
     za::dump::Install();

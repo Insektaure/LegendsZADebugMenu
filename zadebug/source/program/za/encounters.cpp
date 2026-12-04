@@ -80,6 +80,16 @@ namespace za::encounters {
 
     uint32_t Count() { return N; }
     const char16_t* Name(uint32_t i) { return i < N ? s_Mons[i].name : u""; }
+
+    int Find(uint16_t species, uint16_t form) {
+        int any = -1;
+        for (uint32_t i = 0; i < N; i++) {
+            if (s_Mons[i].species != species) continue;
+            if (s_Mons[i].form == form) return static_cast<int>(i);
+            if (any < 0) any = static_cast<int>(i);
+        }
+        return any;
+    }
     uint32_t GroupCount() { return G; }
     const Group& GetGroup(uint32_t g) { return s_Groups[g < G ? g : 0]; }
     uint32_t GroupOf(uint32_t i) {

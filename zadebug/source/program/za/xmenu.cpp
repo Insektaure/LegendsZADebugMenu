@@ -8,6 +8,7 @@
 #include "text.hpp"
 #include "settings.hpp"
 #include "debugpage.hpp"
+#include "shinyalert.hpp"
 #include "ui.hpp"
 
 #include <new>
@@ -141,6 +142,7 @@ namespace za::xmenu {
             if (s_InTick) return;
             s_InTick = true;
             debugpage::OnTick();
+            shinyalert::OnTick();
             if (s_PendingY) {
                 uint64_t age = Ticks() - s_PendingY;
                 s_PendingY = 0;
