@@ -1,5 +1,6 @@
 #include "cheats.hpp"
 
+#include "cooldown.hpp"
 #include "game.hpp"
 #include "lib.hpp"
 #include "log.hpp"
@@ -44,6 +45,7 @@ namespace za::cheats {
             // text speed setter (0x129f20c) indexes its tables with the speed: 3 is the game's hidden instant speed (255 characters per step)
             { u"Instant Text", u"Text boxes appear at once, using the game's hidden fastest text speed. You still press A to continue.", "instantText", 0x129F218, 0x2A0103F4, Enc::Toggle, 0x52800074, 2, -1 },
             { u"Infinite Mega Energy", u"Your Mega gauge stays full: Mega Evolve whenever you want, for as long as you want.", "infiniteMegaEnergy", 0, 0, Enc::Flag, 0, 2, -1, &mega::g_Infinite },
+            { u"No Move Cooldowns", u"Your Pokémon's moves are ready again right away. Only your Pokémon: wild and opposing Pokémon keep their cooldowns.", "noMoveCooldowns", 0, 0, Enc::Flag, 0, 2, -1, &cooldown::g_Disabled },
             { u"Shiny Alert", u"Shows a banner with the species and plays a sound when a shiny wild Pokémon spawns. Spawns are made a little ahead of you: look around.", "shinyAlert", 0, 0, Enc::Flag, 0, 2, -1, &shinyalert::g_Enabled },
         };
         constexpr uint32_t N = sizeof(Cheats) / sizeof(Cheats[0]);

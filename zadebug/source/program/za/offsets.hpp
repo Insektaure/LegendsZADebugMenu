@@ -80,6 +80,9 @@ namespace off {
     constexpr uintptr_t Announce_Show = 0x9a9134;  // HUD announcement banner: (announcer, id); id indexes the label table at 0x3f28480 (5 = hud_announce_02_01, TBD placeholder never requested by the game)
     constexpr uintptr_t Sound_Play = 0x357cc0;  // play a sound event by name: (sound manager, hstr* event), e.g. PLAY_UI_HUD_DAYNIGHT_ANNOUNCE from 0x842354
     constexpr uintptr_t Mega_SetEnergy = 0x200454;  // Mega energy setter (s0 value, x0 owner): clamps to [0, +0x1ac], stores +0x1a8, HUD gauge refreshed when owner +0x148 is set
+    constexpr uintptr_t Cooldown_Tick = 0xd18420;  // move cooldowns, vtable 0x3e2a438 slot +0x260: (s0 dt, x0 obj), 4 float timers at +0x64 counted down to 0; returns at once when none is > 0
+    constexpr uintptr_t Cooldown_EntityTags = 0x1828c4;  // cooldown object (entity handle at +0x48) -> entity tag set (entity +0x130) or null
+    constexpr uintptr_t Tags_Has = 0xdae30;  // entity tag set: (tags, u64* FNV-1a64 name) -> bit 0 set when the tag is present
     constexpr uintptr_t WildSpawn_SpecReady = 0x6562a4;  // wild spawn builder 0x656060 right after FixInitSpec (0x656298): x1 = InitialSpec (TID +0x18, PID +0x20, species +0x2a, form +0x2c)
     constexpr uintptr_t FlagsPtr = 0x3ec3328;  // pointer to the event flag manager (+0x200 ready), as used by Help & Settings for FLAG_TIPS_ENABLE
     constexpr uintptr_t BagPtr = 0x47db900;  // pointer to the bag block; item id entry at +0x18 + id*0x10 {u32 pouch, i32 count, u32 flags, u32 pad}
@@ -88,6 +91,7 @@ namespace off {
     constexpr uintptr_t ItemManagerPtr = 0x47db900;  // global item manager pointer (bss), community item codes anchor
     constexpr uintptr_t AnnouncerPtr = 0x610db78;  // HUD announcer object (null until the field HUD exists)
     constexpr uintptr_t AnnouncerReady = 0x610dc00;  // u32, nonzero once the announcer global is set up (checked by 0x9a901c)
+    constexpr uintptr_t TeamListPtr = 0x3ec2920;  // pointer to the team list (+0x100 ready, +0x28 head, nodes {next, ?, u64 team tag hash}); 0x1ffcd0 caches an entity's team at entity +0x238
     constexpr uintptr_t SoundManagerPtr = 0x3ec5500;  // pointer to the sound manager passed to Sound_Play
     constexpr uintptr_t AnnounceTable_Pane = 0x33a1670;  // u32 per announcement: text pane index into 0x3f28468 (1 = T_announce_00, 2 = T_announce_01)
     constexpr uintptr_t AnnounceTable_Ptn = 0x33a16f0;  // u32 per announcement: frame of hud_announce_00_ptn (0 standard, 1 nothing visible, 2/3 Z-A Royale, 4 hyperspace, 5 Bonus Ball)
@@ -174,6 +178,9 @@ namespace off {
         { "Announce_Show", 0x9a9134, { 0x08, 0x60, 0x44, 0x39, 0xE8, 0x05, 0x00, 0x34 } },
         { "Sound_Play", 0x357cc0, { 0xFF, 0xC3, 0x01, 0xD1, 0xFD, 0x7B, 0x04, 0xA9 } },
         { "Mega_SetEnergy", 0x200454, { 0xFF, 0xC3, 0x01, 0xD1, 0xE8, 0x1B, 0x00, 0xFD } },
+        { "Cooldown_Tick", 0xd18420, { 0x01, 0x40, 0xC6, 0x3C, 0x21, 0xC8, 0xA0, 0x4E } },
+        { "Cooldown_EntityTags", 0x1828c4, { 0xFF, 0x03, 0x01, 0xD1, 0xFD, 0x7B, 0x02, 0xA9 } },
+        { "Tags_Has", 0xdae30, { 0xFD, 0x7B, 0xBD, 0xA9, 0xF5, 0x0B, 0x00, 0xF9 } },
         { "WildSpawn_SpecReady", 0x6562a4, { 0xE8, 0x03, 0x13, 0xAA, 0x7F, 0x02, 0x00, 0x94 } },
     };
 }

@@ -10,6 +10,8 @@ On any other build the boot code checks fail and the mod doesn't hook anything.
   - `za/debugpage.cpp`: the Debug pages (a GameSettingPage with our rows): Items, Cheats, Force Encounter.
   - `za/items.cpp`, `za/cheats.cpp`, `za/events.cpp`, `za/encounters.cpp`, `za/settings.cpp`: bag access, code-patch
     cheats, Mystery Gift flags (system flag map of the flag manager), forced encounters, `settings.ini`.
+  - `za/money.cpp`, `za/shinyalert.cpp`, `za/mega.cpp`, `za/cooldown.cpp`: Money row, and the cheats that hook a game
+    function instead of patching one instruction (Shiny Alert, Infinite Mega Energy, No Move Cooldowns).
   - `za/text.cpp`, `za/ui.cpp`, `za/hid.cpp`, `za/log.cpp`: our UI texts, pane lookup, pad input, async SD log.
   - `za/trace.cpp`, `za/dump.cpp`, `za/perf.cpp`: diagnostics, only built with `-DZADEBUG_DIAG`.
 - **Generated** files (don't edit by hand):
