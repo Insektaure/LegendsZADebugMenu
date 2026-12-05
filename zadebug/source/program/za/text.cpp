@@ -12,7 +12,7 @@ namespace za::text {
             bool pageOnly;
         };
 
-        constexpr int MaxEntries = 96;
+        constexpr int MaxEntries = 192;   // about 100 used (cheats, events, stash slots, row slots, tabs, banner): an overflow drops labels
         Entry s_Entries[MaxEntries] = {
             { game::Fnv1a64(LabelDebugHint), u"Debug", false },
         };

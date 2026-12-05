@@ -64,6 +64,8 @@ namespace off {
     constexpr uintptr_t GS_RowRefresh = 0x2c80708;  // redraw a row after a change: (page, row, info type|flag<<32, value, direction)
     constexpr uintptr_t GS_SliderInc = 0x2c8063c;  // Right on a slider row (page) -> handled
     constexpr uintptr_t GS_SliderDec = 0x2c80884;  // Left on a slider row (page) -> handled
+    constexpr uintptr_t GS_ChoiceNext = 0x2c807e0;  // Right on a choice row (page) -> handled; only types 0 / 1 move (row = model +0xbc)
+    constexpr uintptr_t GS_ChoicePrev = 0x2c80910;  // Left on a choice row (page) -> handled
     constexpr uintptr_t GS_Back = 0x2c8219c;  // B: play the out animation and close (capture*)
     constexpr uintptr_t GS_RestoreDefaults = 0x2c80aa0;  // Restore Defaults dialog: (page, ctx)
     constexpr uintptr_t GS_SetupRestoreGuide = 0x2c7e1f0;  // Settings page: OptionGuide_00 (Y, "Restore Defaults"): text, key UI_SP_2 and action (controlView, functor, ctx)
@@ -84,6 +86,9 @@ namespace off {
     constexpr uintptr_t Cooldown_EntityTags = 0x1828c4;  // cooldown object (entity handle at +0x48) -> entity tag set (entity +0x130) or null
     constexpr uintptr_t Tags_Has = 0xdae30;  // entity tag set: (tags, u64* FNV-1a64 name) -> bit 0 set when the tag is present
     constexpr uintptr_t BattlePokemon_SetHp = 0x733448;  // battle Pokémon set HP (vtable BattlePokemonVtable +0x90): (obj, u32 hp) -> parameters at obj +0x50 -> 0x733450 (clamped to the max, written at PA9 0x8A)
+    constexpr uintptr_t MapCtrl_Ctor = 0xabf990;  // map controller ctor (vtable 0x3df1d48, 0x620 bytes): +0x50 model, model +0x20 pin record {u8 flags (bit 1 = set), float2 pos at +8}
+    constexpr uintptr_t MapCtrl_Dtor = 0x2c3f6b4;  // map controller dtor (vtable 0x3df1d48 slot 0)
+    constexpr uintptr_t Nav_Get = 0x410300;  // navigation object (map pin target): (&NavStore) -> obj; +0x40 active, +0x44 float2 pin pos (map units), +0x58 target hash; pin set 0x2c3f910 / remove 0x2c3fbbc
     constexpr uintptr_t WildSpawn_SpecReady = 0x6562a4;  // wild spawn builder 0x656060 right after FixInitSpec (0x656298): x1 = InitialSpec (TID +0x18, PID +0x20, species +0x2a, form +0x2c)
     constexpr uintptr_t FlagsPtr = 0x3ec3328;  // pointer to the event flag manager (+0x200 ready), as used by Help & Settings for FLAG_TIPS_ENABLE
     constexpr uintptr_t BagPtr = 0x47db900;  // pointer to the bag block; item id entry at +0x18 + id*0x10 {u32 pouch, i32 count, u32 flags, u32 pad}
@@ -93,6 +98,10 @@ namespace off {
     constexpr uintptr_t AnnouncerPtr = 0x610db78;  // HUD announcer object (null until the field HUD exists)
     constexpr uintptr_t AnnouncerReady = 0x610dc00;  // u32, nonzero once the announcer global is set up (checked by 0x9a901c)
     constexpr uintptr_t BattlePokemonVtable = 0x3e2a438;  // battle Pokémon vtable (ctors 0x823990, 0xb33630, 0xdf556c, 0x2d71d10): +0x80 current HP, +0x90 set HP, +0xa0 fainted, +0xa8 status, +0x260 cooldown tick
+    constexpr uintptr_t StashPtr = 0x610a710;  // Shiny Stash: *(*(*(StashPtr) + 0x120) + 0x168) = 10 entries of 0x1F0 {u64 spawner hash, encrypted PA9} (chain from Shiny Stash Live Map)
+    constexpr uintptr_t NavStore = 0x610d990;  // argument of Nav_Get
+    constexpr uintptr_t NavReady = 0x610dac0;  // u32, nonzero once NavStore is set up
+    constexpr uintptr_t PkmBlockTable = 0x3303ab0;  // PKX block shuffle table: block b of the decrypted data is at stored position table[sv * 4 + b]
     constexpr uintptr_t TeamListPtr = 0x3ec2920;  // pointer to the team list (+0x100 ready, +0x28 head, nodes {next, ?, u64 team tag hash}); 0x1ffcd0 caches an entity's team at entity +0x238
     constexpr uintptr_t SoundManagerPtr = 0x3ec5500;  // pointer to the sound manager passed to Sound_Play
     constexpr uintptr_t AnnounceTable_Pane = 0x33a1670;  // u32 per announcement: text pane index into 0x3f28468 (1 = T_announce_00, 2 = T_announce_01)
@@ -164,6 +173,8 @@ namespace off {
         { "GS_RowRefresh", 0x2c80708, { 0xFF, 0x43, 0x01, 0xD1, 0xFD, 0x7B, 0x02, 0xA9 } },
         { "GS_SliderInc", 0x2c8063c, { 0xFD, 0x7B, 0xBC, 0xA9, 0xF7, 0x0B, 0x00, 0xF9 } },
         { "GS_SliderDec", 0x2c80884, { 0xFD, 0x7B, 0xBD, 0xA9, 0xF6, 0x57, 0x01, 0xA9 } },
+        { "GS_ChoiceNext", 0x2c807e0, { 0xFD, 0x7B, 0xBC, 0xA9, 0xF7, 0x0B, 0x00, 0xF9 } },
+        { "GS_ChoicePrev", 0x2c80910, { 0xFD, 0x7B, 0xBD, 0xA9, 0xF6, 0x57, 0x01, 0xA9 } },
         { "GS_Back", 0x2c8219c, { 0xFF, 0xC3, 0x01, 0xD1, 0xFD, 0x7B, 0x05, 0xA9 } },
         { "GS_RestoreDefaults", 0x2c80aa0, { 0xFF, 0x43, 0x03, 0xD1, 0xFD, 0x7B, 0x0B, 0xA9 } },
         { "GS_SetupRestoreGuide", 0x2c7e1f0, { 0xFF, 0x03, 0x02, 0xD1, 0xFD, 0x7B, 0x05, 0xA9 } },
@@ -184,6 +195,9 @@ namespace off {
         { "Cooldown_EntityTags", 0x1828c4, { 0xFF, 0x03, 0x01, 0xD1, 0xFD, 0x7B, 0x02, 0xA9 } },
         { "Tags_Has", 0xdae30, { 0xFD, 0x7B, 0xBD, 0xA9, 0xF5, 0x0B, 0x00, 0xF9 } },
         { "BattlePokemon_SetHp", 0x733448, { 0x00, 0x28, 0x40, 0xF9, 0x01, 0x00, 0x00, 0x14 } },
+        { "MapCtrl_Ctor", 0xabf990, { 0xFD, 0x7B, 0xBD, 0xA9, 0xF5, 0x0B, 0x00, 0xF9 } },
+        { "MapCtrl_Dtor", 0x2c3f6b4, { 0xFD, 0x7B, 0xBE, 0xA9, 0xF3, 0x0B, 0x00, 0xF9 } },
+        { "Nav_Get", 0x410300, { 0xFD, 0x7B, 0xBD, 0xA9, 0xF6, 0x57, 0x01, 0xA9 } },
         { "WildSpawn_SpecReady", 0x6562a4, { 0xE8, 0x03, 0x13, 0xAA, 0x7F, 0x02, 0x00, 0x94 } },
     };
 }

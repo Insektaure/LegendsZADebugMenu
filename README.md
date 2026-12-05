@@ -44,7 +44,7 @@ Set the exact count of any item in your bag.
 </p>
 
 ## Cheats
-Two tabs, switched with **L / R**: **Cheats** and **Events**.
+Three tabs, switched with **L / R**: **Cheats**, **Events** and **Shiny Stash**.
 
 Each cheat patches one instruction of the game code. The current state is read from the code itself, so a cheat
 turned on by an Atmosphère cheat code also shows up here. The values are saved in `settings.ini` and re-applied
@@ -106,6 +106,19 @@ Everything else is normal gameplay: the side missions and the rift appear when t
 and Mega Dimension progress), and the Pokémon are obtained by playing them. The flags are saved with your next save and
 can't be turned off: a gift already received in your save shows On. They aren't stored in `settings.ini`.
 
+### Shiny Stash
+Lists the shiny Pokémon kept in the game's Shiny Stash (up to 10), with the place each one spawned
+(for example "Wild Zone 14 · Lumiose City").
+Turning an entry On places the game's own map pin on its spawn point. You then see it on the map, on the minimap and in
+the world with its distance, as if you had placed it yourself on the map. There is one pin: turning another entry On
+moves it there, and Off removes it.
+
+- The list is read again each time you open the tab. It shows the stash as of your last save: a shiny added since
+  then appears after you save the game (or after an autosave).
+- Pinning works in Lumiose City. Lysandre Labs and the Sewers have no map pin in the game, so their entries are
+  listed with their location but show — instead of Off / On.
+- Nothing is stored in `settings.ini`.
+
 ## Force Encounter
 Choose the species (and form) of the wild Pokémon that spawn, from the 445 entries of the community encounter codes.
 
@@ -132,5 +145,7 @@ Choose the species (and form) of the wild Pokémon that spawn, from the 445 entr
   Original Always Encounter code by [OblivionReign](https://gbatemp.net/members/oblivionreign.389168/), encounter
   modifier codes by [Patjenova](https://gbatemp.net/members/patjenova.459346/).
 - [PKHeX](https://github.com/kwsch/PKHeX) by kwsch and contributors: bag pockets and item limits, legality checks.
+- [Shiny Stash Live Map](https://github.com/Insektaure/Shiny-Stash-Live-Map): Shiny Stash location and spawn point
+  positions.
 
 Building and updating for a new game version: see [BUILD.md](BUILD.md).

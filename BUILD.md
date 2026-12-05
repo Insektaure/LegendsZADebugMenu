@@ -13,12 +13,15 @@ On any other build the boot code checks fail and the mod doesn't hook anything.
   - `za/money.cpp`, `za/shinyalert.cpp`, `za/mega.cpp`, `za/cooldown.cpp`, `za/invincible.cpp`: Money row, and the
     cheats that hook a game function (or replace a vtable slot) instead of patching one instruction (Shiny Alert,
     Infinite Mega Energy, No Move Cooldowns, Invincible Pokémon). `za/team.cpp`: player-side check they share.
+  - `za/stash.cpp`: Shiny Stash tab (stash reader, game map pin).
   - `za/text.cpp`, `za/ui.cpp`, `za/hid.cpp`, `za/log.cpp`: our UI texts, pane lookup, pad input, async SD log.
   - `za/trace.cpp`, `za/dump.cpp`, `za/perf.cpp`: diagnostics, only built with `-DZADEBUG_DIAG`.
 - **Generated** files (don't edit by hand):
   - `za/offsets.hpp`: every hooked or called game function / global, with 8-byte code checks (`tools/gen_offsets.py`);
   - `za/items_data.inc`: bag pockets from PKHeX's `ItemStorage9ZA` (`tools/gen_items.py`);
   - `za/encounters_data.inc`: Force Encounter list from the community encounter codes (`tools/gen_encounters.py`);
+  - `za/spawners_data.inc`: spawn point positions for the Shiny Stash tab, from Shiny Stash Live Map's
+    `romfs/t1..t4_point_spawners.txt` (`tools/gen_spawners.py <romfs dir> <out .inc>`);
   - `za/trace_targets.inc`: diagnostics only, not in the repository: generate it with `tools/gen_trace.py` before a
     diagnostics build.
 - `config.json`: npdm settings. It must keep the game's MMU flags (`disable_device_address_space_merge: true`,

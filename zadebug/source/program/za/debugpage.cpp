@@ -9,6 +9,7 @@
 #include "encounters.hpp"
 #include "events.hpp"
 #include "money.hpp"
+#include "stash.hpp"
 #include "settings.hpp"
 #include "log.hpp"
 #include "text.hpp"
@@ -28,9 +29,9 @@ namespace za::debugpage {
         int s_Category = Items;
         uint32_t s_Pocket = 0;
         uint32_t s_Group = 0;
-        uint32_t s_CheatTab = 0;        // 0 cheats, 1 events
-        constexpr const char16_t* CheatTabs[] = { u"Cheats", u"Events" };
-        constexpr uint32_t CheatTabCount = 2;
+        uint32_t s_CheatTab = 0;        // 0 cheats, 1 events, 2 shiny stash
+        constexpr const char16_t* CheatTabs[] = { u"Cheats", u"Events", u"Shiny Stash" };
+        constexpr uint32_t CheatTabCount = 3;
         uint16_t s_Order[512];          // row -> pocket index, owned items first
         uint32_t s_OrderCount = 0;
 
@@ -147,6 +148,13 @@ namespace za::debugpage {
             return s_Category == Cheats && s_CheatTab == 1 && row < events::Count() ? static_cast<int>(row) : -1;
         }
 
+        // Shiny Stash tab: entry index, -2 for the "empty" row, -1 if not a stash row
+        int StashRow(uint32_t row) {
+            if (s_Category != Cheats || s_CheatTab != 2) return -1;
+            if (row < stash::Count()) return static_cast<int>(row);
+            return stash::Count() == 0 && row == 0 ? -2 : -1;
+        }
+
         int MonRow(uint32_t row) {
             if (s_Category != Pokemon) return -1;
             const auto& g = encounters::GetGroup(s_Group);
@@ -158,6 +166,8 @@ namespace za::debugpage {
             if (mon >= 0) return { 1, 0, encounters::Selected() == mon ? 1u : 0u };
             int ev = EventRow(row);
             if (ev >= 0) return { 1, 0, events::Value(static_cast<uint32_t>(ev)) > 0 ? 1u : 0u };
+            int st = StashRow(row);
+            if (st != -1) return { 1, 0, st >= 0 && stash::Pinned() == st ? 1u : 0u };
             if (MoneyRow(row)) return { 2, 1, SliderPos(money::Get(), money::Max()) };
             if (CheatRow(row)) {
                 int v = cheats::Value(row);
@@ -242,6 +252,20 @@ namespace za::debugpage {
                 auto l = Hs(label);
                 game::Call<void>(off::GS_SetRowLabel, tv, row, &l);
                 SetChoices2(tv, row, "msg_ui_option_common_02", "msg_ui_option_common_01");
+                return;
+            }
+            int st = StashRow(r);
+            if (st != -1) {
+                char label[32];
+                if (st >= 0) std::snprintf(label, sizeof(label), "zadebug_stash_%d", st);
+                else std::snprintf(label, sizeof(label), "zadebug_stash_none");
+                auto l = Hs(label);
+                game::Call<void>(off::GS_SetRowLabel, tv, row, &l);
+                // entries the game can't pin (Lysandre Labs, the Sewers) and the empty row have no Off / On
+                if (st >= 0 && stash::Supported(static_cast<uint32_t>(st)))
+                    SetChoices2(tv, row, "msg_ui_option_common_02", "msg_ui_option_common_01");
+                else
+                    SetChoices2(tv, row, "zadebug_dash", "zadebug_dash");
                 return;
             }
             if (CheatRow(r) || EventRow(r) >= 0) {
@@ -381,6 +405,8 @@ namespace za::debugpage {
             }
             if (CheatRow(row)) std::snprintf(label, sizeof(label), "zadebug_desc_cheat_%u", row);
             else if (EventRow(row) >= 0) std::snprintf(label, sizeof(label), "zadebug_desc_event_%u", row);
+            else if (StashRow(row) >= 0) std::snprintf(label, sizeof(label), "zadebug_desc_stash_%u", row);
+            else if (StashRow(row) == -2) std::snprintf(label, sizeof(label), "zadebug_desc_stash_none");
             else if (MoneyRow(row)) std::snprintf(label, sizeof(label), "zadebug_desc_money");
             else if (MonRow(row) >= 0) std::snprintf(label, sizeof(label), "zadebug_desc_enc");
             else std::snprintf(label, sizeof(label), "zadebug_empty");
@@ -406,6 +432,7 @@ namespace za::debugpage {
                 ZA_LOG("[debug] encounter group %u", s_Group);
             } else {
                 s_CheatTab = (s_CheatTab + CheatTabCount + dir) % CheatTabCount;
+                if (s_CheatTab == 2) stash::Refresh();
                 ZA_LOG("[debug] cheats tab %u", s_CheatTab);
             }
             for (auto& sl : s_Slots) sl.row = -1;
@@ -521,7 +548,11 @@ namespace za::debugpage {
         static uint32_t Callback(void* model) {
             if (s_Page && model == Model()) {
                 if (s_Category == Items) return s_OrderCount;
-                if (s_Category == Cheats) return s_CheatTab ? events::Count() : cheats::Count() + (money::Max() ? 1 : 0);
+                if (s_Category == Cheats) {
+                    if (s_CheatTab == 1) return events::Count();
+                    if (s_CheatTab == 2) return stash::Count() ? stash::Count() : 1;
+                    return cheats::Count() + (money::Max() ? 1 : 0);
+                }
                 return encounters::GetGroup(s_Group).count;
             }
             return Orig(model);
@@ -565,6 +596,16 @@ namespace za::debugpage {
                 }
                 return;
             }
+            int st = StashRow(row);
+            if (st != -1) {
+                // one pin: turning an entry On moves it there, Off removes it
+                int prev = stash::Pinned();
+                bool ok = st >= 0 && stash::Supported(static_cast<uint32_t>(st)) &&
+                          (value ? stash::Pin(static_cast<uint32_t>(st)) : prev != st || stash::Unpin());
+                if (!ok) { RedrawRow(row); return; }
+                if (value && prev >= 0 && prev != st) RedrawRow(static_cast<uint32_t>(prev));
+                return;
+            }
             int ev = EventRow(row);
             if (ev >= 0) {
                 // can't be turned off
@@ -580,6 +621,32 @@ namespace za::debugpage {
             uint16_t id; uint32_t max;
             if (!ItemRow(row, id, max) || max != 1 || !items::Available()) return;
             items::Set(id, value ? 1 : 0, CurPocket().pouch);
+        }
+    };
+
+    // rows shown with "—" (stash entries the game can't pin, the empty stash row, items not available yet) don't move
+    namespace {
+        bool Locked(int row) {
+            if (row < 0) return false;
+            uint32_t r = static_cast<uint32_t>(row);
+            int st = StashRow(r);
+            if (st == -2 || (st >= 0 && !stash::Supported(static_cast<uint32_t>(st)))) return true;
+            uint16_t id; uint32_t max;
+            return s_Category == Items && !ItemRow(r, id, max);
+        }
+    }
+
+    HOOK_DEFINE_TRAMPOLINE(ChoiceNext) {
+        static uint64_t Callback(void* page) {
+            if (s_Page && page == s_Page && Locked(CurrentRow())) return 1;
+            return Orig(page);
+        }
+    };
+
+    HOOK_DEFINE_TRAMPOLINE(ChoicePrev) {
+        static uint64_t Callback(void* page) {
+            if (s_Page && page == s_Page && Locked(CurrentRow())) return 1;
+            return Orig(page);
         }
     };
 
@@ -663,6 +730,15 @@ namespace za::debugpage {
             std::snprintf(label, sizeof(label), "zadebug_event_%u", i);
             text::Register(label, events::Name(i));
         }
+        text::Register("zadebug_stash_none", u"Shiny Stash is empty");
+        text::Register("zadebug_desc_stash_none", u"No shiny Pokémon in the Shiny Stash (or the game hasn't loaded it yet).");
+        for (uint32_t i = 0; i < stash::MaxEntries; i++) {
+            char label[32];
+            std::snprintf(label, sizeof(label), "zadebug_stash_%u", i);
+            text::Register(label, stash::Name(i), true);
+            std::snprintf(label, sizeof(label), "zadebug_desc_stash_%u", i);
+            text::Register(label, stash::Desc(i), true);
+        }
         for (uint32_t k = 0; k < PaneSlots; k++) {
             char label[24];
             std::snprintf(label, sizeof(label), "zadebug_mon_%u", k);
@@ -684,6 +760,8 @@ namespace za::debugpage {
         GetRowInfo::InstallAtOffset(off::GS_GetRowInfo);
         SetRowTexts::InstallAtOffset(off::GS_SetRowTexts);
         SetValue::InstallAtOffset(off::GS_SetValue);
+        ChoiceNext::InstallAtOffset(off::GS_ChoiceNext);
+        ChoicePrev::InstallAtOffset(off::GS_ChoicePrev);
         SliderInc::InstallAtOffset(off::GS_SliderInc);
         SliderDec::InstallAtOffset(off::GS_SliderDec);
         InfoText::InstallAtOffset(off::GS_InfoText);
